@@ -91,7 +91,9 @@
       <li><b>Decided:</b> variant D (B + bottom tabs Feed | Anglers | My Trips + A's Log Catch sheet). A–C kept for reference.</li>
       <li>Feed entries open any Angler's Trip Detail (read-only).</li>
       <li>Species: Salmon, Perch, Pike, Rainbow trout, Sea trout, Brown trout, Grayling. No "Other".</li>
-      <li>Optional free-text spot name when starting a Trip.</li>
+      <li>Optional free-text spot name when starting a Trip, and again when logging a Catch.</li>
+      <li>Start Trip / Log Catch button on every screen.</li>
+      <li>Name menu holds only "Change Angler".</li>
       <li>Finish Trip asks for confirmation.</li>
     </ul>
   </div>
@@ -123,7 +125,7 @@ const S = {
     { id:'c1', tripId:'t1', species:'Sea trout', lengthCm:48, weightKg:1.4, note:'On a pink fly', loggedAt: now-29*H, location: fakeLoc(), conditions: fakeCond() },
     { id:'c2', tripId:'t1', species:'Grayling', lengthCm:null, weightKg:null, note:'', loggedAt: now-28*H, location: fakeLoc(), conditions: fakeCond() },
     { id:'c3', tripId:'t2', species:'Pike', lengthCm:61, weightKg:null, note:'', loggedAt: now-18*H, location: fakeLoc(), conditions: fakeCond() },
-    { id:'c4', tripId:'t3', species:'Sea trout', lengthCm:52, weightKg:1.8, note:'', loggedAt: now-1*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c4', tripId:'t3', species:'Sea trout', lengthCm:52, weightKg:1.8, note:'', spotName:'North of the pier', loggedAt: now-1*H, location: fakeLoc(), conditions: fakeCond() },
   ],
   events: [],
 };
@@ -170,7 +172,7 @@ async function startTrip(aid = S.me, spotName = '') {
 async function logCatch(tid, f) {
   const { location, conditions } = await capture();
   const c = { id:id('c'), tripId:tid, species:f.species, lengthCm:f.lengthCm || null, weightKg:f.weightKg || null,
-              note:f.note || '', loggedAt:Date.now(), location, conditions };
+              note:f.note || '', spotName:(f.spotName || '').trim(), loggedAt:Date.now(), location, conditions };
   S.catches.push(c); emit({ type:'CatchLogged', tripId:tid, catchId:c.id, anglerId:trip(tid).anglerId, at:c.loggedAt });
 }
 function finishTrip(tid) {
@@ -194,7 +196,7 @@ function feedText(e) {
   if (e.type === 'TripFinished') { const t = trip(e.tripId);
     return `${who} finished a Trip · ${catchesOf(t.id).length} Catches in ${fmtDur(t.finishedAt - t.startedAt)}`; }
   const c = S.catches.find(c => c.id === e.catchId);
-  return `${who} caught a <b>${esc(c.species)}</b>${sizeText(c) ? ' · ' + sizeText(c) : ''}${c.note ? `<br><i>“${esc(c.note)}”</i>` : ''}`;
+  return `${who} caught a <b>${esc(c.species)}</b>${c.spotName ? ' at <b>' + esc(c.spotName) + '</b>' : ''}${sizeText(c) ? ' · ' + sizeText(c) : ''}${c.note ? `<br><i>“${esc(c.note)}”</i>` : ''}`;
 }
 const feedIcon = { TripStarted:'🚣', CatchLogged:'🐟', TripFinished:'🏁' };
 function feedList() {
@@ -206,7 +208,7 @@ function feedList() {
 function catchCard(c) {
   return `<div class="card"><div class="row"><b class="grow">🐟 ${esc(c.species)}</b><span class="muted">${fmtTime(c.loggedAt)}</span></div>
     ${sizeText(c) ? `<div>${sizeText(c)}</div>` : ''}${c.note ? `<div><i>“${esc(c.note)}”</i></div>` : ''}
-    <div>${cond(c.conditions)}</div><div class="muted">📍 ${c.location.lat}, ${c.location.lon}</div></div>`;
+    <div>${cond(c.conditions)}</div><div class="muted">📍 ${c.spotName ? `<b>${esc(c.spotName)}</b> · ` : ''}${c.location.lat}, ${c.location.lon}</div></div>`;
 }
 function tripHeader(t) {
   const cs = catchesOf(t.id), dur = (t.finishedAt || Date.now()) - t.startedAt;
@@ -230,12 +232,13 @@ function tripsList(aid, empty) {
   const ts = S.trips.filter(t => t.anglerId === aid).sort((a,b) => b.startedAt - a.startedAt);
   return ts.length ? ts.map(tripRow).join('') : `<p class="muted">${empty}</p>`;
 }
-function catchFields(mode) {
+function catchFields(mode, spotOf) {
   const sp = mode === 'select'
     ? `<label>Species</label><select name="species" required><option value="">Choose…</option>${SPECIES.map(s => `<option>${s}</option>`).join('')}</select>`
     : `<label>Species</label><div class="chips">${SPECIES.map(s => `<button type="button" class="chip ${S.pick.species === s ? 'on' : ''}" data-act="pick" data-id="${s}">${s}</button>`).join('')}</div>`;
   return sp + `<div class="two"><div><label>Length (cm) — optional</label><input name="lengthCm" type="number" min="1" inputmode="decimal"></div>
     <div><label>Weight (kg) — optional</label><input name="weightKg" type="number" step="0.1" min="0" inputmode="decimal"></div></div>
+    ${spotOf ? `<label>Spot name — optional</label><input name="spotName" maxlength="60" placeholder="${spotOf.spotName ? esc(spotOf.spotName) : 'e.g. The old pier'}">` : ''}
     <label>Note — optional</label><textarea name="note" rows="2"></textarea>
     <p class="muted">Time, location and Conditions are captured automatically.</p>`;
 }
@@ -339,7 +342,7 @@ function variantD() {
     body = at ? tripDetail(at) + `<button class="btn danger" data-act="finish" data-id="${at.id}">Finish Trip</button>` : '<p class="muted">Trip finished.</p>';
   } else { bar = `${backBtn}<h1>Trip Detail</h1>`; body = tripDetail(trip(s.id)); }
   if (at && s.screen !== 'active') banner = `<div class="banner" data-act="go" data-id="active">🟢 <b>Your Trip is active</b>${at.spotName ? ' at ' + esc(at.spotName) : ''} · ${fmtDur(Date.now() - at.startedAt)} · ${catchesOf(at.id).length} Catches — open ›</div>`;
-  if (s.screen === 'feed' || s.screen === 'active') fab = at ? `<button class="fab" style="bottom:84px" data-act="open-sheet">🐟 Log Catch</button>`
+  fab = at ? `<button class="fab" style="bottom:84px" data-act="open-sheet">🐟 Log Catch</button>`
                                                                : `<button class="fab" style="bottom:84px" data-act="open-start">🚣 Start Trip</button>`;
   const tabs = [['feed','📰','Feed'],['anglers','🎣','Anglers'],['mine','📒','My Trips']]
     .map(([k,i,l]) => `<button class="${root === k ? 'on' : ''}" data-act="dtab" data-id="${k}"><span class="ico">${i}</span>${l}</button>`).join('');
@@ -349,7 +352,7 @@ function variantD() {
   let sheet = '';
   if (S.sheet === 'catch' && at) sheet = `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="catch" data-id="${at.id}">
       <div class="row"><b class="grow">Log Catch</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
-      ${catchFields('select')}<button class="btn">Log Catch</button></form></div>`;
+      ${catchFields('select', at)}<button class="btn">Log Catch</button></form></div>`;
   if (S.sheet === 'start') sheet = `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="start">
       <div class="row"><b class="grow">Start Trip</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
       <label>Spot name (optional)</label><input name="spotName" maxlength="60" placeholder="e.g. The old pier">
@@ -411,7 +414,7 @@ document.addEventListener('submit', async ev => {
   const species = fd.species || S.pick.species;
   if (!species) { alert('Pick a Species'); return; }
   const sb = f.querySelector('button.btn'); if (sb) sb.textContent = 'Capturing location + Conditions…';
-  await logCatch(f.dataset.id, { species, lengthCm: +fd.lengthCm || null, weightKg: +fd.weightKg || null, note: fd.note });
+  await logCatch(f.dataset.id, { species, lengthCm: +fd.lengthCm || null, weightKg: +fd.weightKg || null, note: fd.note, spotName: fd.spotName });
   S.pick.species = null; S.sheet = null;
   if (S.variant === 'B') back(); else render();
 });
