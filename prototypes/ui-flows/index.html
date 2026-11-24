@@ -325,7 +325,7 @@ function variantD() {
   const s = current(), root = S.stack[0].screen, at = activeTrip(S.me);
   let bar, body, fab = '', banner = '';
   if (s.screen === 'feed') {
-    bar = `<h1>Feed</h1><span style="color:#cfe">${esc(angler(S.me).name)}</span>`;
+    bar = `<h1>Feed</h1>`;
     body = feedList();
   } else if (s.screen === 'anglers') {
     bar = `<h1>Anglers</h1>`;
@@ -343,6 +343,9 @@ function variantD() {
                                                                : `<button class="fab" style="bottom:84px" data-act="open-start">🚣 Start Trip</button>`;
   const tabs = [['feed','📰','Feed'],['anglers','🎣','Anglers'],['mine','📒','My Trips']]
     .map(([k,i,l]) => `<button class="${root === k ? 'on' : ''}" data-act="dtab" data-id="${k}"><span class="ico">${i}</span>${l}</button>`).join('');
+  // Angler menu on the three tab roots: only "Change Angler" (My Trips lives in the tab bar).
+  if (S.stack.length === 1) bar += `<button data-act="menu">👤 ${esc(angler(S.me).name)} ▾</button>`;
+  const menu = S.menu ? `<div class="menu"><button data-act="logout">🔁 Change Angler</button></div>` : '';
   let sheet = '';
   if (S.sheet === 'catch' && at) sheet = `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="catch" data-id="${at.id}">
       <div class="row"><b class="grow">Log Catch</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
@@ -351,7 +354,7 @@ function variantD() {
       <div class="row"><b class="grow">Start Trip</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
       <label>Spot name (optional)</label><input name="spotName" maxlength="60" placeholder="e.g. The old pier">
       <p class="muted">Start time, location and Conditions are captured automatically.</p><button class="btn">Start Trip</button></form></div>`;
-  return `<div class="bar">${bar}</div>${banner}<div class="scroll" style="padding-bottom:90px">${body}</div>${fab}<div class="tabs">${tabs}</div>${sheet}`;
+  return `<div class="bar">${bar}</div>${banner}<div class="scroll" style="padding-bottom:90px">${body}</div>${fab}<div class="tabs">${tabs}</div>${menu}${sheet}`;
 }
 
 // ---------- render + events ----------
