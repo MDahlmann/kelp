@@ -151,7 +151,7 @@ function fmtDur(ms) { const m = Math.round(ms/60000); return m < 60 ? `${m} min`
 function cond(c) { return c ? `<span class="cond">🌡 ${c.tempC}°C · 💨 ${c.windMs} m/s ${c.windDir} · ${c.sky}</span>`
                             : `<span class="cond na">Conditions unavailable</span>`; }
 function sizeText(c) { return [c.lengthCm && `${c.lengthCm} cm`, c.weightKg && `${c.weightKg} kg`].filter(Boolean).join(' · '); }
-const top = () => S.stack[S.stack.length - 1];
+const current = () => S.stack[S.stack.length - 1];
 const go = scr => { S.stack.push(scr); S.menu = false; render(); };
 const back = () => { S.stack.pop(); render(); };
 const reset = scr => { S.stack = [scr]; S.menu = false; S.sheet = null; render(); };
@@ -248,7 +248,7 @@ const backBtn = `<button data-act="back">‹ Back</button>`;
 
 // ---------- Variant A: bottom tabs (Feed | Trip | My Trips), Log Catch as a bottom sheet ----------
 function variantA() {
-  const s = top(), at = activeTrip(S.me);
+  const s = current(), at = activeTrip(S.me);
   const tab = s.tab;
   let title = '', body = '', lead = '';
   if (s.screen === 'detail') { lead = backBtn; title = 'Trip Detail'; body = tripDetail(trip(s.id)); }
@@ -272,7 +272,7 @@ function variantA() {
 
 // ---------- Variant B: Feed is home; active-Trip banner; one context action button; My Trips in a menu ----------
 function variantB() {
-  const s = top(), at = activeTrip(S.me);
+  const s = current(), at = activeTrip(S.me);
   let bar, body, fab = '', banner = '';
   if (s.screen === 'feed') {
     bar = `<h1>kelp</h1><button data-act="menu">👤 ${esc(angler(S.me).name)} ▾</button>`;
@@ -294,7 +294,7 @@ function variantB() {
 
 // ---------- Variant C: the Trip is home; tap a Species tile to log; Feed and My Trips via top segment ----------
 function variantC() {
-  const s = top(), at = activeTrip(S.me);
+  const s = current(), at = activeTrip(S.me);
   if (s.screen === 'detail') return `<div class="bar">${backBtn}<h1>Trip Detail</h1></div><div class="scroll">${tripDetail(trip(s.id))}</div>`;
   const seg = [['trip','Trip'],['feed','Feed'],['mine','Mine']]
     .map(([k,l]) => `<button class="${s.seg === k ? 'on' : ''}" data-act="seg" data-id="${k}">${l}</button>`).join('');
@@ -327,7 +327,7 @@ function render() {
   phone.innerHTML = !S.me ? picker() : ({ A:variantA, B:variantB, C:variantC })[S.variant]();
   document.getElementById('vlabel').textContent = `${S.variant} (${VARIANTS[S.variant]})`;
   document.getElementById('state').textContent = JSON.stringify({
-    me: S.me, variant: S.variant, screen: top(), activeTrip: S.me ? activeTrip(S.me)?.id ?? null : null,
+    me: S.me, variant: S.variant, screen: current(), activeTrip: S.me ? activeTrip(S.me)?.id ?? null : null,
     trips: S.trips, catches: S.catches, events: [...S.events].sort((a,b) => b.at - a.at).slice(0, 8),
   }, null, 1);
 }
@@ -346,7 +346,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'seg') reset({ screen:'home', seg:d });
   else if (a === 'go') go({ screen:d });
   else if (a === 'menu') { S.menu = !S.menu; render(); }
-  else if (a === 'open-trip') go({ screen: (S.variant === 'B' && trip(d).anglerId === S.me && !trip(d).finishedAt) ? 'active' : 'detail', id:d, tab: top().tab });
+  else if (a === 'open-trip') go({ screen: (S.variant === 'B' && trip(d).anglerId === S.me && !trip(d).finishedAt) ? 'active' : 'detail', id:d, tab: current().tab });
   else if (a === 'open-sheet') { S.sheet = true; render(); }
   else if (a === 'close-sheet' || (a === 'bg-close' && ev.target === el)) { S.sheet = null; render(); }
   else if (a === 'pick') { S.pick.species = S.pick.species === d ? null : d; render(); }
