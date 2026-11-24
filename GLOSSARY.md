@@ -21,7 +21,7 @@ The kind of fish a Catch is, chosen from a fixed list rather than typed freely: 
 _Avoid_: fish type, breed
 
 **Conditions**
-The weather at a specific place and moment, captured automatically rather than typed in by the Angler: once where a Trip is started, and again where each Catch is logged.
+The weather at a specific place and moment (temperature, wind and sky), captured automatically rather than typed in by the Angler: once where a Trip is started, and again where each Catch is logged. They may arrive a moment after the Trip or Catch they belong to, or be unavailable.
 _Avoid_: weather report, forecast
 
 **Feed**
