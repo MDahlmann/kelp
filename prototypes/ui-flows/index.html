@@ -1,0 +1,386 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Lives only on branch prototype/ui-flows, never merged.
+  Question (wayfinder ticket "UI flows for Feed, Active Trip, My Trips and Trip Detail"):
+    How should kelp's four screens look and connect?
+  Three structurally different variants, switchable via ?variant=A|B|C (bar at the bottom, or ← →).
+  All state is in memory; reload resets it. Weather/geolocation are faked.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kelp — UI flows prototype</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #e6e9ec; color: #1d2329;
+         display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 24px 12px 90px; flex-wrap: wrap; }
+  .phone { width: 390px; height: 780px; background: #fff; border-radius: 28px; box-shadow: 0 10px 40px #0003;
+           overflow: hidden; display: flex; flex-direction: column; position: relative; border: 8px solid #1d2329; }
+  .bar { padding: 12px 16px; background: #0f5257; color: #fff; display: flex; align-items: center; gap: 10px; min-height: 52px; }
+  .bar h1 { font-size: 17px; margin: 0; flex: 1; }
+  .bar button { background: none; border: 0; color: #fff; font-size: 15px; cursor: pointer; padding: 4px 6px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 12px; }
+  .tabs { display: flex; border-top: 1px solid #ddd; }
+  .tabs button { flex: 1; padding: 10px 0 14px; background: #fff; border: 0; font-size: 13px; cursor: pointer; color: #667; }
+  .tabs button.on { color: #0f5257; font-weight: 700; box-shadow: inset 0 3px #0f5257; }
+  .tabs .ico { display: block; font-size: 20px; }
+  .seg { display: flex; margin: 0 12px; background: #0b3e42; border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; border: 0; background: none; color: #cfe; padding: 7px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .seg button.on { background: #fff; color: #0f5257; font-weight: 700; }
+  .card { background: #f6f8f9; border: 1px solid #e3e7ea; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .card.click { cursor: pointer; } .card.click:hover { border-color: #0f5257; }
+  .muted { color: #6b7680; font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .grow { flex: 1; }
+  .btn { display: block; width: 100%; padding: 13px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; cursor: pointer;
+         background: #0f5257; color: #fff; margin: 8px 0; }
+  .btn.sec { background: #e3ecec; color: #0f5257; }
+  .btn.danger { background: #fbe9e7; color: #a33; }
+  .btn.big { padding: 28px; font-size: 22px; border-radius: 20px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #e3ecec; color: #0f5257; font-size: 12px; font-weight: 600; }
+  .pill.live { background: #e7f6ea; color: #1b7a35; }
+  .cond { font-size: 13px; color: #35505a; }
+  .cond.na { color: #a33; }
+  label { display: block; font-size: 13px; color: #556; margin: 10px 0 3px; }
+  input, select, textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccd; font: inherit; }
+  .two { display: flex; gap: 8px; } .two > div { flex: 1; }
+  .sheet-bg { position: absolute; inset: 0; background: #0006; display: flex; align-items: flex-end; z-index: 5; }
+  .sheet { background: #fff; width: 100%; border-radius: 20px 20px 0 0; padding: 16px; max-height: 88%; overflow-y: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 8px 12px; border-radius: 99px; border: 1px solid #ccd; background: #fff; cursor: pointer; font-size: 14px; }
+  .chip.on { background: #0f5257; color: #fff; border-color: #0f5257; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { aspect-ratio: 1.3; border-radius: 14px; border: 1px solid #cfdcdc; background: #f2f7f7; cursor: pointer; font-size: 14px; font-weight: 600;
+          display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+  .tile.on { background: #0f5257; color: #fff; }
+  .fab { position: absolute; right: 18px; bottom: 22px; border: 0; border-radius: 99px; padding: 16px 22px; background: #e86f2c; color: #fff;
+         font-size: 16px; font-weight: 700; box-shadow: 0 6px 18px #0004; cursor: pointer; z-index: 3; }
+  .banner { background: #e7f6ea; border-bottom: 1px solid #c9e8d0; padding: 10px 14px; cursor: pointer; font-size: 14px; }
+  .menu { position: absolute; top: 52px; right: 8px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px #0003; z-index: 6; min-width: 180px; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 12px 16px; border: 0; background: none; cursor: pointer; font-size: 15px; }
+  .menu button:hover { background: #f2f5f6; }
+  .stat { display: flex; gap: 8px; margin: 8px 0; } .stat div { flex: 1; background: #f2f7f7; border-radius: 10px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 20px; }
+  .new { animation: flash 1.5s; } @keyframes flash { from { background: #fff4c2; } }
+  h2 { font-size: 15px; margin: 16px 0 8px; color: #35505a; text-transform: uppercase; letter-spacing: .04em; }
+  .side { width: 380px; max-width: 100%; }
+  .side .panel { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 2px 8px #0001; }
+  .side h3 { margin: 0 0 8px; font-size: 14px; }
+  .side pre { font-size: 11px; max-height: 360px; overflow: auto; background: #f4f6f7; padding: 8px; border-radius: 8px; margin: 0; }
+  .side ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  .side button { padding: 6px 10px; border-radius: 8px; border: 1px solid #ccd; background: #f7f7f7; cursor: pointer; margin: 2px 0; }
+  #switcher { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; border-radius: 99px;
+              display: flex; align-items: center; gap: 4px; padding: 6px; box-shadow: 0 6px 20px #0006; z-index: 100; font-size: 14px; }
+  #switcher button { background: #333; color: #fff; border: 0; border-radius: 99px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; }
+  #switcher span { padding: 0 14px; min-width: 220px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone"></div>
+<div class="side">
+  <div class="panel">
+    <h3>Prototype controls (not part of the design)</h3>
+    <button data-act="sim">Simulate another Angler's activity</button>
+    <label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="wxdown" style="width:auto"> Weather API unreachable</label>
+    <button data-act="logout">Switch Angler (back to picker)</button>
+  </div>
+  <div class="panel">
+    <h3>Questions to answer while clicking</h3>
+    <ul>
+      <li>Which variant's navigation (or which mix)?</li>
+      <li>Should a Feed entry open <i>another</i> Angler's Trip Detail (read-only)? Currently: yes, in all variants.</li>
+      <li>Species list: right contents? Keep "Other"?</li>
+      <li>Trips show only time + coordinates. Does a Trip need a typed spot name?</li>
+      <li>Finish Trip: confirm dialog, or not?</li>
+    </ul>
+  </div>
+  <div class="panel"><h3>State</h3><pre id="state"></pre></div>
+</div>
+<div id="switcher"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
+
+<script>
+// ---------- data ----------
+const SPECIES = ['Sea trout','Cod','Garfish','Mackerel','Herring','Plaice','Flounder','Whiting',
+                 'Pike','Perch','Zander','Salmon','Rainbow trout','Bream','Mullet','Other'];
+const ANGLERS = [{id:'mikkel',name:'Mikkel'},{id:'jonas',name:'Jonas'},{id:'sofie',name:'Sofie'},{id:'anders',name:'Anders'}];
+const VARIANTS = { A:'Bottom tabs', B:'Feed home + action button', C:'Trip cockpit (one-tap Species)' };
+const H = 3600e3, now = Date.now();
+let seq = 100;
+const id = p => p + (++seq);
+const fakeLoc = () => ({ lat: +(55.6 + Math.random()*.2).toFixed(4), lon: +(12.5 + Math.random()*.3).toFixed(4) });
+const fakeCond = () => ({ tempC: Math.round(4 + Math.random()*8), windMs: Math.round(2 + Math.random()*9),
+                          windDir: ['N','NE','E','SE','S','SW','W','NW'][Math.floor(Math.random()*8)],
+                          sky: ['Clear','Partly cloudy','Overcast','Drizzle'][Math.floor(Math.random()*4)] });
+
+const S = {
+  me: null, variant: 'A', stack: [], sheet: null, menu: false, pick: { species: null }, weatherDown: false, lastEventId: null,
+  trips: [
+    { id:'t1', anglerId:'mikkel', startedAt: now-30*H, finishedAt: now-26*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'t2', anglerId:'sofie',  startedAt: now-20*H, finishedAt: now-16*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'t3', anglerId:'jonas',  startedAt: now-1.5*H, finishedAt: null,   location: fakeLoc(), conditions: fakeCond() },
+  ],
+  catches: [
+    { id:'c1', tripId:'t1', species:'Sea trout', lengthCm:48, weightKg:1.4, note:'On a pink fly', loggedAt: now-29*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c2', tripId:'t1', species:'Garfish', lengthCm:null, weightKg:null, note:'', loggedAt: now-28*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c3', tripId:'t2', species:'Cod', lengthCm:61, weightKg:null, note:'', loggedAt: now-18*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c4', tripId:'t3', species:'Sea trout', lengthCm:52, weightKg:1.8, note:'', loggedAt: now-1*H, location: fakeLoc(), conditions: fakeCond() },
+  ],
+  events: [],
+};
+// Feed = events derived from the seed, newest first. Each event points at a Trip (and Catch) by id.
+for (const t of S.trips) {
+  S.events.push({ id:id('e'), type:'TripStarted', tripId:t.id, anglerId:t.anglerId, at:t.startedAt });
+  if (t.finishedAt) S.events.push({ id:id('e'), type:'TripFinished', tripId:t.id, anglerId:t.anglerId, at:t.finishedAt });
+}
+for (const c of S.catches) S.events.push({ id:id('e'), type:'CatchLogged', tripId:c.tripId, catchId:c.id, anglerId:trip(c.tripId).anglerId, at:c.loggedAt });
+
+// ---------- helpers ----------
+function trip(tid) { return S.trips.find(t => t.id === tid); }
+function angler(aid) { return ANGLERS.find(a => a.id === aid); }
+function catchesOf(tid) { return S.catches.filter(c => c.tripId === tid).sort((a,b) => b.loggedAt - a.loggedAt); }
+function activeTrip(aid) { return S.trips.find(t => t.anglerId === aid && !t.finishedAt); }
+function myTrips() { return S.trips.filter(t => t.anglerId === S.me).sort((a,b) => b.startedAt - a.startedAt); }
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function fmtTime(ts) {
+  const d = new Date(ts), today = new Date().toDateString() === d.toDateString();
+  return (today ? '' : d.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'}) + ' ') +
+         d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+function fmtDur(ms) { const m = Math.round(ms/60000); return m < 60 ? `${m} min` : `${Math.floor(m/60)}h ${m%60}m`; }
+function cond(c) { return c ? `<span class="cond">🌡 ${c.tempC}°C · 💨 ${c.windMs} m/s ${c.windDir} · ${c.sky}</span>`
+                            : `<span class="cond na">Conditions unavailable</span>`; }
+function sizeText(c) { return [c.lengthCm && `${c.lengthCm} cm`, c.weightKg && `${c.weightKg} kg`].filter(Boolean).join(' · '); }
+const top = () => S.stack[S.stack.length - 1];
+const go = scr => { S.stack.push(scr); S.menu = false; render(); };
+const back = () => { S.stack.pop(); render(); };
+const reset = scr => { S.stack = [scr]; S.menu = false; S.sheet = null; render(); };
+function emit(e) { e.id = id('e'); S.events.push(e); S.lastEventId = e.id; }
+
+// ---------- actions (stubbed: what the services would do) ----------
+async function capture() {
+  await new Promise(r => setTimeout(r, 500)); // pretend geolocation + Open-Meteo call
+  return { location: fakeLoc(), conditions: S.weatherDown ? null : fakeCond() };
+}
+async function startTrip(aid = S.me) {
+  const { location, conditions } = await capture();
+  const t = { id:id('t'), anglerId:aid, startedAt:Date.now(), finishedAt:null, location, conditions };
+  S.trips.push(t); emit({ type:'TripStarted', tripId:t.id, anglerId:aid, at:t.startedAt });
+  return t;
+}
+async function logCatch(tid, f) {
+  const { location, conditions } = await capture();
+  const c = { id:id('c'), tripId:tid, species:f.species, lengthCm:f.lengthCm || null, weightKg:f.weightKg || null,
+              note:f.note || '', loggedAt:Date.now(), location, conditions };
+  S.catches.push(c); emit({ type:'CatchLogged', tripId:tid, catchId:c.id, anglerId:trip(tid).anglerId, at:c.loggedAt });
+}
+function finishTrip(tid) {
+  const t = trip(tid); t.finishedAt = Date.now();
+  emit({ type:'TripFinished', tripId:tid, anglerId:t.anglerId, at:t.finishedAt });
+}
+async function simulate() {
+  const others = ANGLERS.filter(a => a.id !== S.me);
+  const a = others[Math.floor(Math.random()*others.length)];
+  const t = activeTrip(a.id);
+  if (!t) await startTrip(a.id);
+  else if (Math.random() < .75) await logCatch(t.id, { species: SPECIES[Math.floor(Math.random()*12)], lengthCm: Math.random()<.6 ? Math.round(25+Math.random()*50) : null });
+  else finishTrip(t.id);
+  render();
+}
+
+// ---------- shared fragments ----------
+function feedText(e) {
+  const who = `<b>${esc(angler(e.anglerId).name)}</b>`;
+  if (e.type === 'TripStarted') return `${who} started a Trip<br>${cond(trip(e.tripId).conditions)}`;
+  if (e.type === 'TripFinished') { const t = trip(e.tripId);
+    return `${who} finished a Trip · ${catchesOf(t.id).length} Catches in ${fmtDur(t.finishedAt - t.startedAt)}`; }
+  const c = S.catches.find(c => c.id === e.catchId);
+  return `${who} caught a <b>${esc(c.species)}</b>${sizeText(c) ? ' · ' + sizeText(c) : ''}${c.note ? `<br><i>“${esc(c.note)}”</i>` : ''}`;
+}
+const feedIcon = { TripStarted:'🚣', CatchLogged:'🐟', TripFinished:'🏁' };
+function feedList() {
+  const evs = [...S.events].sort((a,b) => b.at - a.at);
+  return `<div class="row" style="margin-bottom:8px"><span class="pill live">● live</span><span class="muted">updates as Anglers fish</span></div>` +
+    evs.map(e => `<div class="card click row ${e.id === S.lastEventId ? 'new' : ''}" data-act="open-trip" data-id="${e.tripId}">
+      <div style="font-size:22px">${feedIcon[e.type]}</div><div class="grow">${feedText(e)}<div class="muted">${fmtTime(e.at)}</div></div></div>`).join('');
+}
+function catchCard(c) {
+  return `<div class="card"><div class="row"><b class="grow">🐟 ${esc(c.species)}</b><span class="muted">${fmtTime(c.loggedAt)}</span></div>
+    ${sizeText(c) ? `<div>${sizeText(c)}</div>` : ''}${c.note ? `<div><i>“${esc(c.note)}”</i></div>` : ''}
+    <div>${cond(c.conditions)}</div><div class="muted">📍 ${c.location.lat}, ${c.location.lon}</div></div>`;
+}
+function tripHeader(t) {
+  const cs = catchesOf(t.id), dur = (t.finishedAt || Date.now()) - t.startedAt;
+  return `<div class="row"><b class="grow">${esc(angler(t.anglerId).name)}'s Trip</b>${t.finishedAt ? '<span class="pill">finished</span>' : '<span class="pill live">● active</span>'}</div>
+    <div class="muted">Started ${fmtTime(t.startedAt)}${t.finishedAt ? ' · finished ' + fmtTime(t.finishedAt) : ''} · 📍 ${t.location.lat}, ${t.location.lon}</div>
+    <div class="stat"><div><b>${cs.length}</b>Catches</div><div><b>${fmtDur(dur)}</b>duration</div><div><b>${new Set(cs.map(c=>c.species)).size}</b>Species</div></div>
+    <div>At start: ${cond(t.conditions)}</div>`;
+}
+function tripDetail(t) {
+  const cs = catchesOf(t.id);
+  return tripHeader(t) + `<h2>Catches</h2>` + (cs.length ? cs.map(catchCard).join('') : `<p class="muted">No Catches${t.finishedAt ? '' : ' yet'}.</p>`);
+}
+function tripRow(t) {
+  const cs = catchesOf(t.id);
+  return `<div class="card click" data-act="open-trip" data-id="${t.id}"><div class="row"><b class="grow">${fmtTime(t.startedAt)}</b>
+    ${t.finishedAt ? `<span class="muted">${fmtDur(t.finishedAt - t.startedAt)}</span>` : '<span class="pill live">● active</span>'}</div>
+    <div class="muted">${cs.length} Catches${cs.length ? ': ' + [...new Set(cs.map(c=>c.species))].join(', ') : ''}</div></div>`;
+}
+function myTripsList() {
+  const ts = myTrips();
+  return ts.length ? ts.map(tripRow).join('') : `<p class="muted">You haven't been on a Trip yet.</p>`;
+}
+function catchFields(mode) {
+  const sp = mode === 'select'
+    ? `<label>Species</label><select name="species" required><option value="">Choose…</option>${SPECIES.map(s => `<option>${s}</option>`).join('')}</select>`
+    : `<label>Species</label><div class="chips">${SPECIES.map(s => `<button type="button" class="chip ${S.pick.species === s ? 'on' : ''}" data-act="pick" data-id="${s}">${s}</button>`).join('')}</div>`;
+  return sp + `<div class="two"><div><label>Length (cm) — optional</label><input name="lengthCm" type="number" min="1" inputmode="decimal"></div>
+    <div><label>Weight (kg) — optional</label><input name="weightKg" type="number" step="0.1" min="0" inputmode="decimal"></div></div>
+    <label>Note — optional</label><textarea name="note" rows="2"></textarea>
+    <p class="muted">Time, location and Conditions are captured automatically.</p>`;
+}
+function picker() {
+  return `<div class="bar"><h1>kelp</h1></div><div class="scroll"><h2>Who are you?</h2>
+    ${ANGLERS.map(a => `<button class="btn sec" data-act="me" data-id="${a.id}">${a.name}</button>`).join('')}
+    <p class="muted">No password: pick yourself (ADR 0001). Remembered on this device.</p></div>`;
+}
+const backBtn = `<button data-act="back">‹ Back</button>`;
+
+// ---------- Variant A: bottom tabs (Feed | Trip | My Trips), Log Catch as a bottom sheet ----------
+function variantA() {
+  const s = top(), at = activeTrip(S.me);
+  const tab = s.tab;
+  let title = '', body = '', lead = '';
+  if (s.screen === 'detail') { lead = backBtn; title = 'Trip Detail'; body = tripDetail(trip(s.id)); }
+  else if (tab === 'feed') { title = 'Feed'; body = feedList(); }
+  else if (tab === 'trip') {
+    title = 'Active Trip';
+    body = at ? tripHeader(at) + `<button class="btn" data-act="open-sheet">＋ Log Catch</button>
+        <h2>Catches</h2>${catchesOf(at.id).map(catchCard).join('') || '<p class="muted">Nothing yet. Tight lines!</p>'}
+        <button class="btn danger" data-act="finish" data-id="${at.id}">Finish Trip</button>`
+      : `<p class="muted" style="text-align:center;margin-top:120px">No active Trip.</p><button class="btn big" data-act="start">Start Trip</button>`;
+  }
+  else { title = 'My Trips'; body = myTripsList(); }
+  const tabs = [['feed','📰','Feed'],['trip', at ? '🟢' : '🚣', 'Trip'],['mine','📒','My Trips']]
+    .map(([k,i,l]) => `<button class="${tab === k && s.screen !== 'detail' ? 'on' : ''}" data-act="tab" data-id="${k}"><span class="ico">${i}</span>${l}</button>`).join('');
+  const sheet = S.sheet ? `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="catch" data-id="${at.id}">
+      <div class="row"><b class="grow">Log Catch</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
+      ${catchFields('select')}<button class="btn">Log Catch</button></form></div>` : '';
+  return `<div class="bar">${lead}<h1>${title}</h1><span class="muted" style="color:#cfe">${esc(angler(S.me).name)}</span></div>
+    <div class="scroll">${body}</div><div class="tabs">${tabs}</div>${sheet}`;
+}
+
+// ---------- Variant B: Feed is home; active-Trip banner; one context action button; My Trips in a menu ----------
+function variantB() {
+  const s = top(), at = activeTrip(S.me);
+  let bar, body, fab = '', banner = '';
+  if (s.screen === 'feed') {
+    bar = `<h1>kelp</h1><button data-act="menu">👤 ${esc(angler(S.me).name)} ▾</button>`;
+    if (at) banner = `<div class="banner" data-act="go" data-id="active">🟢 <b>Your Trip is active</b> · ${fmtDur(Date.now() - at.startedAt)} · ${catchesOf(at.id).length} Catches — open ›</div>`;
+    body = feedList();
+    fab = at ? `<button class="fab" data-act="go" data-id="log">🐟 Log Catch</button>` : `<button class="fab" data-act="start">🚣 Start Trip</button>`;
+  } else if (s.screen === 'active') {
+    bar = `${backBtn}<h1>Your active Trip</h1>`;
+    body = at ? tripDetail(at) + `<button class="btn danger" data-act="finish" data-id="${at.id}">Finish Trip</button>` : '<p class="muted">Trip finished.</p>';
+    if (at) fab = `<button class="fab" data-act="go" data-id="log">🐟 Log Catch</button>`;
+  } else if (s.screen === 'log') {
+    bar = `<button data-act="back">✕</button><h1>Log Catch</h1>`;
+    body = `<form data-form="catch" data-id="${at.id}">${catchFields('chips')}<button class="btn">Log Catch</button></form>`;
+  } else if (s.screen === 'mine') { bar = `${backBtn}<h1>My Trips</h1>`; body = myTripsList(); }
+  else { bar = `${backBtn}<h1>Trip Detail</h1>`; body = tripDetail(trip(s.id)); }
+  const menu = S.menu ? `<div class="menu"><button data-act="go" data-id="mine">📒 My Trips</button><button data-act="logout">🔁 Switch Angler</button></div>` : '';
+  return `<div class="bar">${bar}</div>${banner}<div class="scroll" style="padding-bottom:90px">${body}</div>${fab}${menu}`;
+}
+
+// ---------- Variant C: the Trip is home; tap a Species tile to log; Feed and My Trips via top segment ----------
+function variantC() {
+  const s = top(), at = activeTrip(S.me);
+  if (s.screen === 'detail') return `<div class="bar">${backBtn}<h1>Trip Detail</h1></div><div class="scroll">${tripDetail(trip(s.id))}</div>`;
+  const seg = [['trip','Trip'],['feed','Feed'],['mine','Mine']]
+    .map(([k,l]) => `<button class="${s.seg === k ? 'on' : ''}" data-act="seg" data-id="${k}">${l}</button>`).join('');
+  let body;
+  if (s.seg === 'feed') body = feedList();
+  else if (s.seg === 'mine') body = myTripsList();
+  else if (!at) body = `<div style="margin-top:100px"></div><button class="btn big" data-act="start">🚣 Start Trip</button><p class="muted" style="text-align:center">Captures where you are and the Conditions now.</p>`;
+  else {
+    const cs = catchesOf(at.id), p = S.pick.species;
+    body = `<div class="row"><span class="pill live">● active</span><span class="grow muted">&nbsp;${fmtDur(Date.now() - at.startedAt)} · ${cs.length} Catches</span>
+      <button class="chip" data-act="finish" data-id="${at.id}">🏁 Finish</button></div>
+      <div style="margin:6px 0 10px">${cond(at.conditions)}</div>
+      <h2>Tap what you caught</h2>
+      <div class="tiles">${SPECIES.map(sp => `<button class="tile ${p === sp ? 'on' : ''}" data-act="pick" data-id="${sp}">${sp}</button>`).join('')}</div>
+      ${p ? `<form class="card" style="margin-top:10px" data-form="catch" data-id="${at.id}"><input type="hidden" name="species" value="${p}">
+        <b>${p}</b> — add details or just log it
+        <div class="two"><div><label>Length (cm)</label><input name="lengthCm" type="number" inputmode="decimal"></div>
+        <div><label>Weight (kg)</label><input name="weightKg" type="number" step="0.1" inputmode="decimal"></div></div>
+        <label>Note</label><input name="note"><button class="btn">Log ${p}</button></form>` : ''}
+      <h2>This Trip</h2>${cs.map(catchCard).join('') || '<p class="muted">No Catches yet.</p>'}`;
+  }
+  return `<div class="bar" style="padding-bottom:8px"><h1>kelp</h1><span style="color:#cfe">${esc(angler(S.me).name)}</span></div>
+    <div style="background:#0f5257;padding-bottom:10px"><div class="seg">${seg}</div></div><div class="scroll">${body}</div>`;
+}
+
+// ---------- render + events ----------
+const HOME = { A:{screen:'tabs', tab:'feed'}, B:{screen:'feed'}, C:{screen:'home', seg:'trip'} };
+function render() {
+  const phone = document.getElementById('phone');
+  phone.innerHTML = !S.me ? picker() : ({ A:variantA, B:variantB, C:variantC })[S.variant]();
+  document.getElementById('vlabel').textContent = `${S.variant} (${VARIANTS[S.variant]})`;
+  document.getElementById('state').textContent = JSON.stringify({
+    me: S.me, variant: S.variant, screen: top(), activeTrip: S.me ? activeTrip(S.me)?.id ?? null : null,
+    trips: S.trips, catches: S.catches, events: [...S.events].sort((a,b) => b.at - a.at).slice(0, 8),
+  }, null, 1);
+}
+function setVariant(v) {
+  S.variant = v; const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u);
+  S.pick.species = null; reset(HOME[v]);
+}
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, d = el.dataset.id;
+  if (a === 'me') { S.me = d; reset(HOME[S.variant]); }
+  else if (a === 'logout') { S.me = null; reset(HOME[S.variant]); }
+  else if (a === 'sim') simulate();
+  else if (a === 'back') back();
+  else if (a === 'tab') reset({ screen:'tabs', tab:d });
+  else if (a === 'seg') reset({ screen:'home', seg:d });
+  else if (a === 'go') go({ screen:d });
+  else if (a === 'menu') { S.menu = !S.menu; render(); }
+  else if (a === 'open-trip') go({ screen: (S.variant === 'B' && trip(d).anglerId === S.me && !trip(d).finishedAt) ? 'active' : 'detail', id:d, tab: top().tab });
+  else if (a === 'open-sheet') { S.sheet = true; render(); }
+  else if (a === 'close-sheet' || (a === 'bg-close' && ev.target === el)) { S.sheet = null; render(); }
+  else if (a === 'pick') { S.pick.species = S.pick.species === d ? null : d; render(); }
+  else if (a === 'start') {
+    el.textContent = 'Capturing location + Conditions…'; el.disabled = true;
+    await startTrip();
+    if (S.variant === 'A') reset({ screen:'tabs', tab:'trip' }); else if (S.variant === 'B') reset({ screen:'feed' }); else render();
+  }
+  else if (a === 'finish') {
+    if (!confirm('Finish this Trip? You can no longer log Catches on it.')) return;
+    finishTrip(d); S.variant === 'B' ? reset({ screen:'feed' }) : render();
+  }
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'catch') return; ev.preventDefault();
+  const fd = Object.fromEntries(new FormData(f));
+  const species = fd.species || S.pick.species;
+  if (!species) { alert('Pick a Species'); return; }
+  const sb = f.querySelector('button.btn'); if (sb) sb.textContent = 'Capturing location + Conditions…';
+  await logCatch(f.dataset.id, { species, lengthCm: +fd.lengthCm || null, weightKg: +fd.weightKg || null, note: fd.note });
+  S.pick.species = null; S.sheet = null;
+  if (S.variant === 'B') back(); else render();
+});
+document.getElementById('wxdown').addEventListener('change', e => { S.weatherDown = e.target.checked; });
+const keys = Object.keys(VARIANTS);
+const cycle = n => setVariant(keys[(keys.indexOf(S.variant) + n + keys.length) % keys.length]);
+document.getElementById('prev').onclick = () => cycle(-1);
+document.getElementById('next').onclick = () => cycle(1);
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1);
+});
+const v0 = new URLSearchParams(location.search).get('variant');
+setVariant(VARIANTS[v0] ? v0 : 'A');
+</script>
+</body>
+</html>
