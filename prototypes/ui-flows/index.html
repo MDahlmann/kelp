@@ -86,13 +86,13 @@
     <button data-act="logout">Switch Angler (back to picker)</button>
   </div>
   <div class="panel">
-    <h3>Questions to answer while clicking</h3>
+    <h3>Decisions</h3>
     <ul>
-      <li>Which variant's navigation (or which mix)?</li>
-      <li>Should a Feed entry open <i>another</i> Angler's Trip Detail (read-only)? Currently: yes, in all variants.</li>
-      <li>Species list: right contents? Keep "Other"?</li>
-      <li>Trips show only time + coordinates. Does a Trip need a typed spot name?</li>
-      <li>Finish Trip: confirm dialog, or not?</li>
+      <li><b>Decided:</b> variant D (B + bottom tabs Feed | Anglers | My Trips + A's Log Catch sheet). A–C kept for reference.</li>
+      <li>Feed entries open any Angler's Trip Detail (read-only).</li>
+      <li>Species: Salmon, Perch, Pike, Rainbow trout, Sea trout, Brown trout, Grayling. No "Other".</li>
+      <li>Optional free-text spot name when starting a Trip.</li>
+      <li>Finish Trip asks for confirmation.</li>
     </ul>
   </div>
   <div class="panel"><h3>State</h3><pre id="state"></pre></div>
@@ -101,10 +101,9 @@
 
 <script>
 // ---------- data ----------
-const SPECIES = ['Sea trout','Cod','Garfish','Mackerel','Herring','Plaice','Flounder','Whiting',
-                 'Pike','Perch','Zander','Salmon','Rainbow trout','Bream','Mullet','Other'];
+const SPECIES = ['Salmon','Perch','Pike','Rainbow trout','Sea trout','Brown trout','Grayling'];
 const ANGLERS = [{id:'mikkel',name:'Mikkel'},{id:'jonas',name:'Jonas'},{id:'sofie',name:'Sofie'},{id:'anders',name:'Anders'}];
-const VARIANTS = { A:'Bottom tabs', B:'Feed home + action button', C:'Trip cockpit (one-tap Species)' };
+const VARIANTS = { D:'CHOSEN: B + tabs + A sheet', A:'Bottom tabs', B:'Feed home + action button', C:'Trip cockpit (one-tap Species)' };
 const H = 3600e3, now = Date.now();
 let seq = 100;
 const id = p => p + (++seq);
@@ -116,14 +115,14 @@ const fakeCond = () => ({ tempC: Math.round(4 + Math.random()*8), windMs: Math.r
 const S = {
   me: null, variant: 'A', stack: [], sheet: null, menu: false, pick: { species: null }, weatherDown: false, lastEventId: null,
   trips: [
-    { id:'t1', anglerId:'mikkel', startedAt: now-30*H, finishedAt: now-26*H, location: fakeLoc(), conditions: fakeCond() },
-    { id:'t2', anglerId:'sofie',  startedAt: now-20*H, finishedAt: now-16*H, location: fakeLoc(), conditions: fakeCond() },
-    { id:'t3', anglerId:'jonas',  startedAt: now-1.5*H, finishedAt: null,   location: fakeLoc(), conditions: fakeCond() },
+    { id:'t1', anglerId:'mikkel', spotName:'Gudenå by the bridge', startedAt: now-30*H, finishedAt: now-26*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'t2', anglerId:'sofie', spotName:'', startedAt: now-20*H, finishedAt: now-16*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'t3', anglerId:'jonas', spotName:'The old pier', startedAt: now-1.5*H, finishedAt: null,   location: fakeLoc(), conditions: fakeCond() },
   ],
   catches: [
     { id:'c1', tripId:'t1', species:'Sea trout', lengthCm:48, weightKg:1.4, note:'On a pink fly', loggedAt: now-29*H, location: fakeLoc(), conditions: fakeCond() },
-    { id:'c2', tripId:'t1', species:'Garfish', lengthCm:null, weightKg:null, note:'', loggedAt: now-28*H, location: fakeLoc(), conditions: fakeCond() },
-    { id:'c3', tripId:'t2', species:'Cod', lengthCm:61, weightKg:null, note:'', loggedAt: now-18*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c2', tripId:'t1', species:'Grayling', lengthCm:null, weightKg:null, note:'', loggedAt: now-28*H, location: fakeLoc(), conditions: fakeCond() },
+    { id:'c3', tripId:'t2', species:'Pike', lengthCm:61, weightKg:null, note:'', loggedAt: now-18*H, location: fakeLoc(), conditions: fakeCond() },
     { id:'c4', tripId:'t3', species:'Sea trout', lengthCm:52, weightKg:1.8, note:'', loggedAt: now-1*H, location: fakeLoc(), conditions: fakeCond() },
   ],
   events: [],
@@ -162,9 +161,9 @@ async function capture() {
   await new Promise(r => setTimeout(r, 500)); // pretend geolocation + Open-Meteo call
   return { location: fakeLoc(), conditions: S.weatherDown ? null : fakeCond() };
 }
-async function startTrip(aid = S.me) {
+async function startTrip(aid = S.me, spotName = '') {
   const { location, conditions } = await capture();
-  const t = { id:id('t'), anglerId:aid, startedAt:Date.now(), finishedAt:null, location, conditions };
+  const t = { id:id('t'), anglerId:aid, spotName: spotName.trim(), startedAt:Date.now(), finishedAt:null, location, conditions };
   S.trips.push(t); emit({ type:'TripStarted', tripId:t.id, anglerId:aid, at:t.startedAt });
   return t;
 }
@@ -183,7 +182,7 @@ async function simulate() {
   const a = others[Math.floor(Math.random()*others.length)];
   const t = activeTrip(a.id);
   if (!t) await startTrip(a.id);
-  else if (Math.random() < .75) await logCatch(t.id, { species: SPECIES[Math.floor(Math.random()*12)], lengthCm: Math.random()<.6 ? Math.round(25+Math.random()*50) : null });
+  else if (Math.random() < .75) await logCatch(t.id, { species: SPECIES[Math.floor(Math.random()*SPECIES.length)], lengthCm: Math.random()<.6 ? Math.round(25+Math.random()*50) : null });
   else finishTrip(t.id);
   render();
 }
@@ -191,7 +190,7 @@ async function simulate() {
 // ---------- shared fragments ----------
 function feedText(e) {
   const who = `<b>${esc(angler(e.anglerId).name)}</b>`;
-  if (e.type === 'TripStarted') return `${who} started a Trip<br>${cond(trip(e.tripId).conditions)}`;
+  if (e.type === 'TripStarted') return `${who} started a Trip${trip(e.tripId).spotName ? ' at <b>' + esc(trip(e.tripId).spotName) + '</b>' : ''}<br>${cond(trip(e.tripId).conditions)}`;
   if (e.type === 'TripFinished') { const t = trip(e.tripId);
     return `${who} finished a Trip · ${catchesOf(t.id).length} Catches in ${fmtDur(t.finishedAt - t.startedAt)}`; }
   const c = S.catches.find(c => c.id === e.catchId);
@@ -212,7 +211,7 @@ function catchCard(c) {
 function tripHeader(t) {
   const cs = catchesOf(t.id), dur = (t.finishedAt || Date.now()) - t.startedAt;
   return `<div class="row"><b class="grow">${esc(angler(t.anglerId).name)}'s Trip</b>${t.finishedAt ? '<span class="pill">finished</span>' : '<span class="pill live">● active</span>'}</div>
-    <div class="muted">Started ${fmtTime(t.startedAt)}${t.finishedAt ? ' · finished ' + fmtTime(t.finishedAt) : ''} · 📍 ${t.location.lat}, ${t.location.lon}</div>
+    ${t.spotName ? `<div style="font-size:17px">📍 ${esc(t.spotName)}</div>` : ''}<div class="muted">Started ${fmtTime(t.startedAt)}${t.finishedAt ? ' · finished ' + fmtTime(t.finishedAt) : ''} · 📍 ${t.location.lat}, ${t.location.lon}</div>
     <div class="stat"><div><b>${cs.length}</b>Catches</div><div><b>${fmtDur(dur)}</b>duration</div><div><b>${new Set(cs.map(c=>c.species)).size}</b>Species</div></div>
     <div>At start: ${cond(t.conditions)}</div>`;
 }
@@ -222,13 +221,14 @@ function tripDetail(t) {
 }
 function tripRow(t) {
   const cs = catchesOf(t.id);
-  return `<div class="card click" data-act="open-trip" data-id="${t.id}"><div class="row"><b class="grow">${fmtTime(t.startedAt)}</b>
+  return `<div class="card click" data-act="open-trip" data-id="${t.id}"><div class="row"><b class="grow">${t.spotName ? esc(t.spotName) + ' · ' : ''}${fmtTime(t.startedAt)}</b>
     ${t.finishedAt ? `<span class="muted">${fmtDur(t.finishedAt - t.startedAt)}</span>` : '<span class="pill live">● active</span>'}</div>
     <div class="muted">${cs.length} Catches${cs.length ? ': ' + [...new Set(cs.map(c=>c.species))].join(', ') : ''}</div></div>`;
 }
-function myTripsList() {
-  const ts = myTrips();
-  return ts.length ? ts.map(tripRow).join('') : `<p class="muted">You haven't been on a Trip yet.</p>`;
+function myTripsList() { return tripsList(S.me, "You haven't been on a Trip yet."); }
+function tripsList(aid, empty) {
+  const ts = S.trips.filter(t => t.anglerId === aid).sort((a,b) => b.startedAt - a.startedAt);
+  return ts.length ? ts.map(tripRow).join('') : `<p class="muted">${empty}</p>`;
 }
 function catchFields(mode) {
   const sp = mode === 'select'
@@ -320,11 +320,45 @@ function variantC() {
     <div style="background:#0f5257;padding-bottom:10px"><div class="seg">${seg}</div></div><div class="scroll">${body}</div>`;
 }
 
+// ---------- Variant D (chosen): B's Feed home + banner + action button, bottom tabs Feed | Anglers | My Trips, A's Log Catch sheet ----------
+function variantD() {
+  const s = current(), root = S.stack[0].screen, at = activeTrip(S.me);
+  let bar, body, fab = '', banner = '';
+  if (s.screen === 'feed') {
+    bar = `<h1>Feed</h1><span style="color:#cfe">${esc(angler(S.me).name)}</span>`;
+    body = feedList();
+  } else if (s.screen === 'anglers') {
+    bar = `<h1>Anglers</h1>`;
+    body = ANGLERS.filter(a => a.id !== S.me).map(a => { const n = S.trips.filter(t => t.anglerId === a.id).length;
+      return `<div class="card click row" data-act="go-angler" data-id="${a.id}"><b class="grow">${esc(a.name)}</b>
+        ${activeTrip(a.id) ? '<span class="pill live">● on a Trip</span>' : ''}<span class="muted">${n} Trips ›</span></div>`; }).join('');
+  } else if (s.screen === 'angler') { bar = `${backBtn}<h1>${esc(angler(s.id).name)}'s Trips</h1>`; body = tripsList(s.id, 'No Trips yet.'); }
+  else if (s.screen === 'mine') { bar = `<h1>My Trips</h1>`; body = myTripsList(); }
+  else if (s.screen === 'active') {
+    bar = `${backBtn}<h1>Your active Trip</h1>`;
+    body = at ? tripDetail(at) + `<button class="btn danger" data-act="finish" data-id="${at.id}">Finish Trip</button>` : '<p class="muted">Trip finished.</p>';
+  } else { bar = `${backBtn}<h1>Trip Detail</h1>`; body = tripDetail(trip(s.id)); }
+  if (at && s.screen !== 'active') banner = `<div class="banner" data-act="go" data-id="active">🟢 <b>Your Trip is active</b>${at.spotName ? ' at ' + esc(at.spotName) : ''} · ${fmtDur(Date.now() - at.startedAt)} · ${catchesOf(at.id).length} Catches — open ›</div>`;
+  if (s.screen === 'feed' || s.screen === 'active') fab = at ? `<button class="fab" style="bottom:84px" data-act="open-sheet">🐟 Log Catch</button>`
+                                                               : `<button class="fab" style="bottom:84px" data-act="open-start">🚣 Start Trip</button>`;
+  const tabs = [['feed','📰','Feed'],['anglers','🎣','Anglers'],['mine','📒','My Trips']]
+    .map(([k,i,l]) => `<button class="${root === k ? 'on' : ''}" data-act="dtab" data-id="${k}"><span class="ico">${i}</span>${l}</button>`).join('');
+  let sheet = '';
+  if (S.sheet === 'catch' && at) sheet = `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="catch" data-id="${at.id}">
+      <div class="row"><b class="grow">Log Catch</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
+      ${catchFields('select')}<button class="btn">Log Catch</button></form></div>`;
+  if (S.sheet === 'start') sheet = `<div class="sheet-bg" data-act="bg-close"><form class="sheet" data-form="start">
+      <div class="row"><b class="grow">Start Trip</b><button type="button" class="chip" data-act="close-sheet">✕</button></div>
+      <label>Spot name (optional)</label><input name="spotName" maxlength="60" placeholder="e.g. The old pier">
+      <p class="muted">Start time, location and Conditions are captured automatically.</p><button class="btn">Start Trip</button></form></div>`;
+  return `<div class="bar">${bar}</div>${banner}<div class="scroll" style="padding-bottom:90px">${body}</div>${fab}<div class="tabs">${tabs}</div>${sheet}`;
+}
+
 // ---------- render + events ----------
-const HOME = { A:{screen:'tabs', tab:'feed'}, B:{screen:'feed'}, C:{screen:'home', seg:'trip'} };
+const HOME = { D:{screen:'feed'}, A:{screen:'tabs', tab:'feed'}, B:{screen:'feed'}, C:{screen:'home', seg:'trip'} };
 function render() {
   const phone = document.getElementById('phone');
-  phone.innerHTML = !S.me ? picker() : ({ A:variantA, B:variantB, C:variantC })[S.variant]();
+  phone.innerHTML = !S.me ? picker() : ({ D:variantD, A:variantA, B:variantB, C:variantC })[S.variant]();
   document.getElementById('vlabel').textContent = `${S.variant} (${VARIANTS[S.variant]})`;
   document.getElementById('state').textContent = JSON.stringify({
     me: S.me, variant: S.variant, screen: current(), activeTrip: S.me ? activeTrip(S.me)?.id ?? null : null,
@@ -343,11 +377,14 @@ document.addEventListener('click', async ev => {
   else if (a === 'sim') simulate();
   else if (a === 'back') back();
   else if (a === 'tab') reset({ screen:'tabs', tab:d });
+  else if (a === 'dtab') reset({ screen:d });
+  else if (a === 'go-angler') go({ screen:'angler', id:d });
+  else if (a === 'open-start') { S.sheet = 'start'; render(); }
   else if (a === 'seg') reset({ screen:'home', seg:d });
   else if (a === 'go') go({ screen:d });
   else if (a === 'menu') { S.menu = !S.menu; render(); }
-  else if (a === 'open-trip') go({ screen: (S.variant === 'B' && trip(d).anglerId === S.me && !trip(d).finishedAt) ? 'active' : 'detail', id:d, tab: current().tab });
-  else if (a === 'open-sheet') { S.sheet = true; render(); }
+  else if (a === 'open-trip') go({ screen: ('BD'.includes(S.variant) && trip(d).anglerId === S.me && !trip(d).finishedAt) ? 'active' : 'detail', id:d, tab: current().tab });
+  else if (a === 'open-sheet') { S.sheet = S.variant === 'D' ? 'catch' : true; render(); }
   else if (a === 'close-sheet' || (a === 'bg-close' && ev.target === el)) { S.sheet = null; render(); }
   else if (a === 'pick') { S.pick.species = S.pick.species === d ? null : d; render(); }
   else if (a === 'start') {
@@ -357,11 +394,16 @@ document.addEventListener('click', async ev => {
   }
   else if (a === 'finish') {
     if (!confirm('Finish this Trip? You can no longer log Catches on it.')) return;
-    finishTrip(d); S.variant === 'B' ? reset({ screen:'feed' }) : render();
+    finishTrip(d); 'BD'.includes(S.variant) ? reset({ screen:'feed' }) : render();
   }
 });
 document.addEventListener('submit', async ev => {
-  const f = ev.target; if (f.dataset.form !== 'catch') return; ev.preventDefault();
+  const f = ev.target;
+  if (f.dataset.form === 'start') {
+    ev.preventDefault(); const sb = f.querySelector('button.btn'); sb.textContent = 'Capturing location + Conditions…'; sb.disabled = true;
+    await startTrip(S.me, new FormData(f).get('spotName') || ''); S.sheet = null; reset({ screen:'feed' }); return;
+  }
+  if (f.dataset.form !== 'catch') return; ev.preventDefault();
   const fd = Object.fromEntries(new FormData(f));
   const species = fd.species || S.pick.species;
   if (!species) { alert('Pick a Species'); return; }
@@ -380,7 +422,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1);
 });
 const v0 = new URLSearchParams(location.search).get('variant');
-setVariant(VARIANTS[v0] ? v0 : 'A');
+setVariant(VARIANTS[v0] ? v0 : 'D');
 </script>
 </body>
 </html>
