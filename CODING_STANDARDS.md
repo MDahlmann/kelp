@@ -505,7 +505,13 @@ projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
     Client/Bff → `Kelp.<X>.Contracts` is allowed) or on Domain/Application referencing `ServiceDefaults`.
   - `Kelp.AppHost.Tests`: **one** Aspire end-to-end smoke test through the gateway (start Trip → log Catch → Trip
     Detail → Feed), tagged `[Trait("Category","E2E")]`. It is dropped if ADR 0004's gate falls back to `dapr run -f`.
-  - Gateway and Client have no test project. They are verified by running the app.
+  - `Kelp.Gateway.Tests`: the Feed hub (`401` without `access_token`) and the `feed-entry-upserted` relay to
+    connected clients, through `WebApplicationFactory` and a SignalR test client. YARP forwarding is covered by the
+    E2E smoke test.
+  - `Kelp.Client.Tests`: plain xUnit (no bUnit) over the client's logic outside Razor: the Feed state (upsert,
+    ordering, reconnect merge), the selected-Angler state, the `X-Angler-Id` handler and the Conditions display text.
+    Razor pages and markup have no tests. They are verified by running the app.
+    (Amended by [Spec: kelp fishing-trip logger](https://github.com/MDahlmann/kelp/issues/15).)
 - **API tests run without a sidecar.** Replace `DaprClient` in `ConfigureTestServices`, disable the `OutboxPublisher`
   and assert the outbox row. POST CloudEvent JSON straight to subscription endpoints. Mock the `I<Thing>Lookup`s.
 - **Database**: Testcontainers Postgres, one container per test project, reset with Respawn after each test class.
