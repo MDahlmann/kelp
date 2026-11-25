@@ -514,6 +514,4 @@ projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
   and RETRY tests. Own-Trip rules get 403 tests.
 - **Golden event samples**: one JSON file per event in `contracts/events/`. The publisher's tests assert that its record
   serialises to the sample, and each subscriber's tests assert that the sample deserialises into its own copy.
-- **Tests ship with their slice.** Each implementation issue lists its test seams up front. Gateway and Client issues
-  state "No test seam: verify by running the app".
-- **CI** runs every test on each PR except `Category=E2E`. Run the smoke test locally before merging.
+- **CI** runs every test on each PR except `Category=E2E`.
