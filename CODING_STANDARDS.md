@@ -491,5 +491,29 @@ Decided in [How much of the coding standards each service follows](https://githu
   `Version` on update/delete events.
 
 ### Tests
-- Which test projects exist is decided separately. Where they exist, they follow §11 and are named
-  `Kelp.<X>.<Layer>.Tests`.
+Decided in [Testing scope per service under the deadline](https://github.com/MDahlmann/kelp/issues/12). Test
+projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
+
+- **Which projects exist** (replaces §11's "one test project per layer"):
+  - Trips, Catches, Feed: `Domain.Tests`, `Application.Tests` and `API.Tests`. There is no `Infrastructure.Tests`,
+    because API tests against a real database already exercise EF config, `AddToOutbox` and the Refit wiring.
+  - `Kelp.Conditions.Tests`: `ConditionsLookup` (Open-Meteo faked, cache hit and miss) and its endpoint.
+  - `Kelp.ServiceDefaults.Tests`: the `X-Angler-Id` middleware, the exception handler mapping and `OutboxPublisher`.
+  - `Kelp.Bff.Tests`: Trip Detail composition and every failure rule (404, 503, `catchesUnavailable`, 401/403 passed
+    through), with the Trips and Catches Refit clients mocked.
+  - `Kelp.Architecture.Tests`: parses every `.csproj` and fails on a cross-service `ProjectReference` (only
+    Client/Bff → `Kelp.<X>.Contracts` is allowed) or on Domain/Application referencing `ServiceDefaults`.
+  - `Kelp.AppHost.Tests`: **one** Aspire end-to-end smoke test through the gateway (start Trip → log Catch → Trip
+    Detail → Feed), tagged `[Trait("Category","E2E")]`. It is dropped if ADR 0004's gate falls back to `dapr run -f`.
+  - Gateway and Client have no test project. They are verified by running the app.
+- **API tests run without a sidecar.** Replace `DaprClient` in `ConfigureTestServices`, disable the `OutboxPublisher`
+  and assert the outbox row. POST CloudEvent JSON straight to subscription endpoints. Mock the `I<Thing>Lookup`s.
+- **Database**: Testcontainers Postgres, one container per test project, reset with Respawn after each test class.
+  Never EF InMemory or SQLite, because idempotency relies on real unique constraints.
+- **Subscription endpoints** have no Angler header, so instead of 401 tests they get SUCCESS, duplicate-is-SUCCESS
+  and RETRY tests. Own-Trip rules get 403 tests.
+- **Golden event samples**: one JSON file per event in `contracts/events/`. The publisher's tests assert that its record
+  serialises to the sample, and each subscriber's tests assert that the sample deserialises into its own copy.
+- **Tests ship with their slice.** Each implementation issue lists its test seams up front. Gateway and Client issues
+  state "No test seam: verify by running the app".
+- **CI** runs every test on each PR except `Category=E2E`. Run the smoke test locally before merging.
