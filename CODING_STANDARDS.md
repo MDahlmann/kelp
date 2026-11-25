@@ -427,3 +427,69 @@ public void Update_Given_EmptyUsername_Then_ThrowDomainException(string invalidU
   - If the solution has a client with Refit interfaces, call the API through the same interface in tests.
 - Every protected endpoint gets at least a success test and an unauthenticated (`401`) test.
   Endpoints restricted to a role also get a wrong-role (`403`) test.
+
+---
+
+## 12. Deviations in kelp
+
+This standard came from single-service projects. kelp is a set of microservices, so where microservices practice
+disagrees with the sections above, kelp follows that practice, and every such case is listed here with its reason.
+The sections above still apply to the inside of each service.
+
+Decided in [How much of the coding standards each service follows](https://github.com/MDahlmann/kelp/issues/9) unless noted.
+
+### Solution and projects
+- One `Kelp.slnx` at the root with a folder per service: `src/Trips`, `src/Catches`, `src/Feed`, `src/Conditions`,
+  `src/Bff`, `src/Gateway`, `src/Client`, `src/ServiceDefaults`.
+- **Trips, Catches and Feed** follow §2 in full (`Kelp.<X>.Domain / .Application / .Infrastructure / .API`).
+  `Kelp.<X>.Contracts` replaces `Shared` and follows §8's rules. Only the Blazor client and the BFF reference a
+  Contracts project.
+- **Conditions** is one thin project (`Kelp.Conditions`). It has no database and no Contracts project. Its endpoint
+  calls a `ConditionsLookup` service that uses Refit to Open-Meteo and the Dapr state-store cache. There are no commands,
+  dispatchers or repositories, because there is no data to protect.
+- **Gateway** (`Kelp.Gateway`) is YARP config only. **Bff** (`Kelp.Bff`) is a thin Minimal API with no layers.
+  Both were decided in [How the browser reaches the services](https://github.com/MDahlmann/kelp/issues/8).
+
+### Boundaries between services
+- A project MUST NOT reference another service's projects, Contracts included. Each service keeps its own copy of the
+  event, Conditions and response records it reads. A renamed field fails silently, so check copies against the event
+  table in [Dapr building blocks and event contracts](https://github.com/MDahlmann/kelp/issues/7).
+- `Kelp.ServiceDefaults` is the only project shared by services. It holds **technical plumbing only**, never contracts,
+  domain types or event types:
+  - `ICurrentAngler` and the `X-Angler-Id` middleware,
+  - the header-forwarding `DelegatingHandler`,
+  - the shared `IExceptionHandler`,
+  - Dapr and JSON setup (string enums),
+  - the `OutboxMessage` entity, the outbox helper and the `OutboxPublisher` background service.
+- Only API and Infrastructure projects reference `ServiceDefaults`. Domain and Application never do.
+
+### Exceptions → HTTP (replaces the single-helper wording in §7)
+- Exception types stay in their own service: `DomainException` in Domain, and `ConcurrencyException`,
+  `ForbiddenException` (403) and `ConflictException` (409) in Application.
+- `ServiceDefaults` provides one `IExceptionHandler` with ProblemDetails. It maps `KeyNotFoundException` to 404 and
+  anything unmapped to 500 without the message. Each service registers its own types and their status codes in
+  `Program.cs`, e.g. `AddKelpProblemDetails(map => map.Add<DomainException>(400).Add<ForbiddenException>(403)...)`.
+
+### Pub/sub inside a layered service
+- **Subscriptions are endpoints**, in `API/Endpoints/<Feature>SubscriptionEndpoints.cs`. A subscription maps the
+  incoming event record (the service's own copy, in `API/Events/`) to a command, dispatches it, and returns `SUCCESS`
+  or `RETRY`. A `KeyNotFoundException` (for example Conditions arriving before their Feed entry) means `RETRY`.
+- **Outbox writes go through the aggregate's repository.** A synchronous `AddToOutbox(event)` adds the row to the same
+  `DbContext`, and the same repository's `SaveChangesAsync()` commits the entity and the event together. Outgoing
+  event records live in `Application/<Feature>/`. ([ADR 0002](docs/adr/0002-hand-rolled-ef-core-outbox-instead-of-dapr-outbox.md))
+- **Calls to other services** go through Application interfaces named `I<Thing>Lookup` (`IConditionsLookup`,
+  `ITripsLookup`), implemented in Infrastructure with Refit over Dapr. The handler makes any fallback visible, e.g.
+  Catches reads `IKnownTripRepository` first and calls `ITripsLookup` only on a miss.
+
+### Identity and auth
+- No JWT or refresh tokens. Services trust the `X-Angler-Id` header ([ADR 0001](docs/adr/0001-trusted-angler-header-instead-of-jwt-login.md)).
+- Only the API project reads `ICurrentAngler`. Endpoints pass the Angler id into the command
+  (`StartTripCommand(Guid AnglerId, ...)`), so Application never touches HTTP.
+
+### Concurrency
+- No `RowVersion` yet, because nothing is edited. It is reconsidered when editing arrives, together with the per-Trip/Catch
+  `Version` on update/delete events.
+
+### Tests
+- Which test projects exist is decided separately. Where they exist, they follow §11 and are named
+  `Kelp.<X>.<Layer>.Tests`.
