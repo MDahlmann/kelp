@@ -447,13 +447,17 @@ Decided in [How much of the coding standards each service follows](https://githu
 - **Conditions** is one thin project (`Kelp.Conditions`). It has no database and no Contracts project. Its endpoint
   calls a `ConditionsLookup` service that uses Refit to Open-Meteo and the Dapr state-store cache. There are no commands,
   dispatchers or repositories, because there is no data to protect.
-- **Gateway** (`Kelp.Gateway`) is YARP config only. **Bff** (`Kelp.Bff`) is a thin Minimal API with no layers.
-  Both were decided in [How the browser reaches the services](https://github.com/MDahlmann/kelp/issues/8).
+- **Gateway** (`Kelp.Gateway`) has no layers: YARP config, the Feed hub with its `feed-entry-upserted` relay, and the
+  Blazor client's static files, so the browser talks to one origin. **Bff** (`Kelp.Bff`) is a thin Minimal API with no
+  layers. Both were decided in [How the browser reaches the services](https://github.com/MDahlmann/kelp/issues/8).
 
 ### Boundaries between services
 - A project MUST NOT reference another service's projects, Contracts included. Each service keeps its own copy of the
   event, Conditions and response records it reads. A renamed field fails silently, so check copies against the event
   table in [Dapr building blocks and event contracts](https://github.com/MDahlmann/kelp/issues/7).
+- Exceptions: `Kelp.Client` and `Kelp.Bff` reference the backends' `Kelp.<X>.Contracts` (ADR 0003), and
+  `Kelp.Gateway` references `Kelp.Client` only to serve its files. The gateway uses no Client types and sets
+  `DisableTransitiveProjectReferences`, so the Client's Contracts never reach it.
 - `Kelp.ServiceDefaults` is the only project shared by services. It holds **technical plumbing only**, never contracts,
   domain types or event types:
   - `ICurrentAngler` and the `X-Angler-Id` middleware,
@@ -502,7 +506,7 @@ projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
   - `Kelp.Bff.Tests`: Trip Detail composition and every failure rule (404, 503, `catchesUnavailable`, 401/403 passed
     through), with the Trips and Catches Refit clients mocked.
   - `Kelp.Architecture.Tests`: parses every `.csproj` and fails on a cross-service `ProjectReference` (only
-    Client/Bff → `Kelp.<X>.Contracts` is allowed) or on Domain/Application referencing `ServiceDefaults`.
+    Client/Bff → `Kelp.<X>.Contracts` and Gateway → `Kelp.Client` are allowed) or on Domain/Application referencing `ServiceDefaults`.
   - `Kelp.AppHost.Tests`: **one** Aspire end-to-end smoke test through the gateway (start Trip → log Catch → Trip
     Detail → Feed), tagged `[Trait("Category","E2E")]`. It is dropped if ADR 0004's gate falls back to `dapr run -f`.
   - `Kelp.Gateway.Tests`: the Feed hub (`401` without `access_token`) and the `feed-entry-upserted` relay to
