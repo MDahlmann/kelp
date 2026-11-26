@@ -1,11 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- The gateway references no Contracts (ADR 0003), so the client's Contracts references must not flow in. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
+    <!-- The gateway hosts the client's static files, so the browser talks to one origin. -->
+    <ProjectReference Include="..\..\Client\Kelp.Client\Kelp.Client.csproj" />
   </ItemGroup>
 
 </Project>

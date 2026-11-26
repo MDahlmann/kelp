@@ -4,12 +4,23 @@ metadata:
   name: kelp-resiliency
 spec:
   policies:
+    timeouts:
+      conditionsInvocation: 5s
     retries:
+      # 1 delivery + 4 retries = about 5 attempts before a RETRY gives up (and dead-letters, where configured).
       pubsubInbound:
         policy: exponential
         maxInterval: 15s
         maxRetries: 4
+      conditionsInvocation:
+        policy: exponential
+        maxInterval: 2s
+        maxRetries: 3
   targets:
+    apps:
+      conditions:
+        timeout: conditionsInvocation
+        retry: conditionsInvocation
     components:
       pubsub:
         inbound:

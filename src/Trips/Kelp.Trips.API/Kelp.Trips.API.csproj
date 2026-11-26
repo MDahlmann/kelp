@@ -2,9 +2,14 @@
 
   <ItemGroup>
     <PackageReference Include="Dapr.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Kelp.Trips.Application\Kelp.Trips.Application.csproj" />
+    <ProjectReference Include="..\Kelp.Trips.Domain\Kelp.Trips.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Trips.Infrastructure\Kelp.Trips.Infrastructure.csproj" />
+    <ProjectReference Include="..\Kelp.Trips.Contracts\Kelp.Trips.Contracts.csproj" />
     <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kelp.Catches.Domain\Kelp.Catches.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Catches.Contracts\Kelp.Catches.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

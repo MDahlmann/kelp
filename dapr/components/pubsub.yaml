@@ -22,3 +22,9 @@ spec:
       value: "false"
 auth:
   secretStore: envsecrets
+# Conditions and the Bff neither publish nor subscribe.
+scopes:
+  - trips
+  - catches
+  - feed
+  - gateway

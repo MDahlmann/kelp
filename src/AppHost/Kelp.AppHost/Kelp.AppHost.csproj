@@ -6,14 +6,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Dapr" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Gateway\Kelp.Gateway\Kelp.Gateway.csproj" />
     <ProjectReference Include="..\..\Trips\Kelp.Trips.API\Kelp.Trips.API.csproj" />
+    <ProjectReference Include="..\..\Catches\Kelp.Catches.API\Kelp.Catches.API.csproj" />
     <ProjectReference Include="..\..\Feed\Kelp.Feed.API\Kelp.Feed.API.csproj" />
+    <ProjectReference Include="..\..\Conditions\Kelp.Conditions\Kelp.Conditions.csproj" />
+    <ProjectReference Include="..\..\Bff\Kelp.Bff\Kelp.Bff.csproj" />
   </ItemGroup>
 
 </Project>

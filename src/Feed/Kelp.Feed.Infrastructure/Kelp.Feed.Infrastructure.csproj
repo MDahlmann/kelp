@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kelp.Feed.Application\Kelp.Feed.Application.csproj" />
+    <ProjectReference Include="..\Kelp.Feed.Domain\Kelp.Feed.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Feed.Contracts\Kelp.Feed.Contracts.csproj" />
+    <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
