@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Dapr.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kelp.Catches.Application\Kelp.Catches.Application.csproj" />
+    <ProjectReference Include="..\Kelp.Catches.Domain\Kelp.Catches.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Catches.Infrastructure\Kelp.Catches.Infrastructure.csproj" />
+    <ProjectReference Include="..\Kelp.Catches.Contracts\Kelp.Catches.Contracts.csproj" />
+    <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

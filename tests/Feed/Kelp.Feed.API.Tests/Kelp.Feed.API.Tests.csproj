@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Feed\Kelp.Feed.API\Kelp.Feed.API.csproj" />
+    <ProjectReference Include="..\..\..\src\Feed\Kelp.Feed.Contracts\Kelp.Feed.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

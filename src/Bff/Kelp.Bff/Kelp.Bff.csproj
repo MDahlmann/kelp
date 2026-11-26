@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Dapr.AspNetCore" />
+    <PackageReference Include="Refit.HttpClientFactory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
+    <!-- ADR 0003's one exception: the Bff reads the backends' Contracts. -->
+    <ProjectReference Include="..\..\Trips\Kelp.Trips.Contracts\Kelp.Trips.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catches\Kelp.Catches.Contracts\Kelp.Catches.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

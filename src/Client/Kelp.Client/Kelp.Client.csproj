@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Refit.HttpClientFactory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ADR 0003's one exception: the client reads the backends' Contracts. -->
+    <ProjectReference Include="..\..\Trips\Kelp.Trips.Contracts\Kelp.Trips.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catches\Kelp.Catches.Contracts\Kelp.Catches.Contracts.csproj" />
+    <ProjectReference Include="..\..\Feed\Kelp.Feed.Contracts\Kelp.Feed.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -23,8 +23,18 @@ public class Program
 
         var app = builder.Build();
 
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseWebAssemblyDebugging();
+        }
+
+        // The gateway serves the Blazor client, so the browser only ever talks to this one origin (no CORS).
+        app.UseBlazorFrameworkFiles();
+        app.UseStaticFiles();
+
         app.MapDefaultEndpoints();
         app.MapReverseProxy();
+        app.MapFallbackToFile("index.html");
 
         await app.RunAsync();
     }

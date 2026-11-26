@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Refit.HttpClientFactory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kelp.Trips.Application\Kelp.Trips.Application.csproj" />
+    <ProjectReference Include="..\Kelp.Trips.Domain\Kelp.Trips.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Trips.Contracts\Kelp.Trips.Contracts.csproj" />
+    <ProjectReference Include="..\..\ServiceDefaults\Kelp.ServiceDefaults\Kelp.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -2,8 +2,28 @@
   <Folder Name="/src/AppHost/">
     <Project Path="src/AppHost/Kelp.AppHost/Kelp.AppHost.csproj" />
   </Folder>
+  <Folder Name="/src/Bff/">
+    <Project Path="src/Bff/Kelp.Bff/Kelp.Bff.csproj" />
+  </Folder>
+  <Folder Name="/src/Catches/">
+    <Project Path="src/Catches/Kelp.Catches.API/Kelp.Catches.API.csproj" />
+    <Project Path="src/Catches/Kelp.Catches.Application/Kelp.Catches.Application.csproj" />
+    <Project Path="src/Catches/Kelp.Catches.Contracts/Kelp.Catches.Contracts.csproj" />
+    <Project Path="src/Catches/Kelp.Catches.Domain/Kelp.Catches.Domain.csproj" />
+    <Project Path="src/Catches/Kelp.Catches.Infrastructure/Kelp.Catches.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Client/">
+    <Project Path="src/Client/Kelp.Client/Kelp.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/Conditions/">
+    <Project Path="src/Conditions/Kelp.Conditions/Kelp.Conditions.csproj" />
+  </Folder>
   <Folder Name="/src/Feed/">
     <Project Path="src/Feed/Kelp.Feed.API/Kelp.Feed.API.csproj" />
+    <Project Path="src/Feed/Kelp.Feed.Application/Kelp.Feed.Application.csproj" />
+    <Project Path="src/Feed/Kelp.Feed.Contracts/Kelp.Feed.Contracts.csproj" />
+    <Project Path="src/Feed/Kelp.Feed.Domain/Kelp.Feed.Domain.csproj" />
+    <Project Path="src/Feed/Kelp.Feed.Infrastructure/Kelp.Feed.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Gateway/">
     <Project Path="src/Gateway/Kelp.Gateway/Kelp.Gateway.csproj" />
@@ -13,11 +33,57 @@
   </Folder>
   <Folder Name="/src/Trips/">
     <Project Path="src/Trips/Kelp.Trips.API/Kelp.Trips.API.csproj" />
+    <Project Path="src/Trips/Kelp.Trips.Application/Kelp.Trips.Application.csproj" />
+    <Project Path="src/Trips/Kelp.Trips.Contracts/Kelp.Trips.Contracts.csproj" />
+    <Project Path="src/Trips/Kelp.Trips.Domain/Kelp.Trips.Domain.csproj" />
+    <Project Path="src/Trips/Kelp.Trips.Infrastructure/Kelp.Trips.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/AppHost/">
+    <Project Path="tests/AppHost/Kelp.AppHost.Tests/Kelp.AppHost.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Architecture/">
+    <Project Path="tests/Architecture/Kelp.Architecture.Tests/Kelp.Architecture.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Bff/">
+    <Project Path="tests/Bff/Kelp.Bff.Tests/Kelp.Bff.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Catches/">
+    <Project Path="tests/Catches/Kelp.Catches.API.Tests/Kelp.Catches.API.Tests.csproj" />
+    <Project Path="tests/Catches/Kelp.Catches.Application.Tests/Kelp.Catches.Application.Tests.csproj" />
+    <Project Path="tests/Catches/Kelp.Catches.Domain.Tests/Kelp.Catches.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Client/">
+    <Project Path="tests/Client/Kelp.Client.Tests/Kelp.Client.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Conditions/">
+    <Project Path="tests/Conditions/Kelp.Conditions.Tests/Kelp.Conditions.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Feed/">
+    <Project Path="tests/Feed/Kelp.Feed.API.Tests/Kelp.Feed.API.Tests.csproj" />
+    <Project Path="tests/Feed/Kelp.Feed.Application.Tests/Kelp.Feed.Application.Tests.csproj" />
+    <Project Path="tests/Feed/Kelp.Feed.Domain.Tests/Kelp.Feed.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Gateway/">
+    <Project Path="tests/Gateway/Kelp.Gateway.Tests/Kelp.Gateway.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/ServiceDefaults/">
+    <Project Path="tests/ServiceDefaults/Kelp.ServiceDefaults.Tests/Kelp.ServiceDefaults.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Trips/">
+    <Project Path="tests/Trips/Kelp.Trips.API.Tests/Kelp.Trips.API.Tests.csproj" />
+    <Project Path="tests/Trips/Kelp.Trips.Application.Tests/Kelp.Trips.Application.Tests.csproj" />
+    <Project Path="tests/Trips/Kelp.Trips.Domain.Tests/Kelp.Trips.Domain.Tests.csproj" />
   </Folder>
   <Folder Name="/dapr/">
     <File Path="dapr/config.yaml" />
     <File Path="dapr/components/pubsub.yaml" />
     <File Path="dapr/components/resiliency.yaml" />
     <File Path="dapr/components/secretstore.yaml" />
+    <File Path="dapr/components/statestore.yaml" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="tests/Directory.Build.props" />
   </Folder>
 </Solution>

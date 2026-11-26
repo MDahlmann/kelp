@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kelp.Feed.Domain\Kelp.Feed.Domain.csproj" />
+    <ProjectReference Include="..\Kelp.Feed.Contracts\Kelp.Feed.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
