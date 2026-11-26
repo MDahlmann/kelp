@@ -1,0 +1,16 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: kelp-resiliency
+spec:
+  policies:
+    retries:
+      pubsubInbound:
+        policy: exponential
+        maxInterval: 15s
+        maxRetries: 4
+  targets:
+    components:
+      pubsub:
+        inbound:
+          retry: pubsubInbound
