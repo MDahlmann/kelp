@@ -5,7 +5,8 @@ public class PlaceholderTests
     [Fact]
     public void Scaffold_Given_NoRealTestsYet_Then_Passes()
     {
-        // Arrange, Act & Assert: a placeholder until this project's first real test replaces it.
+        // Placeholder until this project's first real test replaces it.
+        // Act & Assert
         Assert.True(true);
     }
 }

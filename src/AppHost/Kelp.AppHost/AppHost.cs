@@ -50,7 +50,7 @@ builder.Eventing.Subscribe<BeforeResourceStartedEvent>(async (@event, ct) =>
     await notifications.WaitForResourceHealthyAsync(redis.Resource.Name, ct);
 });
 
-var conditions = builder.AddProject<Projects.Kelp_Conditions>("conditions")
+builder.AddProject<Projects.Kelp_Conditions>("conditions")
     .WithDaprSidecar(sidecar => ConfigureSidecar(sidecar, "conditions"))
     .WaitFor(redis);
 
@@ -82,8 +82,7 @@ builder.AddProject<Projects.Kelp_Gateway>("gateway")
     .WaitFor(trips)
     .WaitFor(catches)
     .WaitFor(feed)
-    .WaitFor(bff)
-    .WaitFor(conditions);
+    .WaitFor(bff);
 
 builder.Build().Run();
 
