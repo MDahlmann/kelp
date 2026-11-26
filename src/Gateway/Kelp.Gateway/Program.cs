@@ -29,8 +29,7 @@ public class Program
         }
 
         // The gateway serves the Blazor client, so the browser only ever talks to this one origin (no CORS).
-        app.UseBlazorFrameworkFiles();
-        app.UseStaticFiles();
+        app.MapStaticAssets();
 
         app.MapDefaultEndpoints();
         app.MapReverseProxy();
