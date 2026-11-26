@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/AppHost/">
+    <Project Path="src/AppHost/Kelp.AppHost/Kelp.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/src/Feed/">
+    <Project Path="src/Feed/Kelp.Feed.API/Kelp.Feed.API.csproj" />
+  </Folder>
+  <Folder Name="/src/Gateway/">
+    <Project Path="src/Gateway/Kelp.Gateway/Kelp.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/src/ServiceDefaults/">
+    <Project Path="src/ServiceDefaults/Kelp.ServiceDefaults/Kelp.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Trips/">
+    <Project Path="src/Trips/Kelp.Trips.API/Kelp.Trips.API.csproj" />
+  </Folder>
+  <Folder Name="/dapr/">
+    <File Path="dapr/config.yaml" />
+    <File Path="dapr/components/pubsub.yaml" />
+    <File Path="dapr/components/resiliency.yaml" />
+    <File Path="dapr/components/secretstore.yaml" />
+  </Folder>
+</Solution>

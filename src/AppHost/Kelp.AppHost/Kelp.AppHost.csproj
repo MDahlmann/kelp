@@ -1,0 +1,19 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>kelp-apphost-7d1f4c2e-5b0a-4d6e-9a43-2f8c1e6b9d70</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Dapr" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Gateway\Kelp.Gateway\Kelp.Gateway.csproj" />
+    <ProjectReference Include="..\..\Trips\Kelp.Trips.API\Kelp.Trips.API.csproj" />
+    <ProjectReference Include="..\..\Feed\Kelp.Feed.API\Kelp.Feed.API.csproj" />
+  </ItemGroup>
+
+</Project>
