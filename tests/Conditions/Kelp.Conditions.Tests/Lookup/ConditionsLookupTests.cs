@@ -1,7 +1,9 @@
+using Dapr;
 using Dapr.Client;
 using Kelp.Conditions.Lookup;
 using Kelp.Conditions.RefitInterfaces;
 using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq.Language.Flow;
 
 namespace Kelp.Conditions.Tests.Lookup;
@@ -16,7 +18,7 @@ public class ConditionsLookupTests
 
     public ConditionsLookupTests()
     {
-        _lookup = new ConditionsLookup(_openMeteo.Object, _dapr.Object);
+        _lookup = new ConditionsLookup(_openMeteo.Object, _dapr.Object, NullLogger<ConditionsLookup>.Instance);
     }
 
     [Fact]
@@ -122,6 +124,50 @@ public class ConditionsLookupTests
 
         // Assert
         Assert.Equal(2, keys.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task LookupAsync_Given_StateStoreReadFails_Then_ReturnsAnswerFromOpenMeteo()
+    {
+        // Arrange
+        _dapr
+            .Setup(dapr => dapr.GetStateAsync<ConditionsResponse?>(
+                StateStoreName, It.IsAny<string>(), It.IsAny<ConsistencyMode?>(),
+                It.IsAny<IReadOnlyDictionary<string, string>?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DaprException("State store is not reachable."));
+        SetupForecast()
+            .ReturnsAsync(Forecast(("2026-11-27T09:00", 5.3, 3.4, 250, 3)));
+
+        // Act
+        var conditions = await _lookup.LookupAsync(
+            55.6761, 12.5683, new DateTimeOffset(2026, 11, 27, 9, 37, 0, TimeSpan.Zero), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            new ConditionsResponse(5.3, 3.4, 250, 3, new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero)),
+            conditions);
+    }
+
+    [Fact]
+    public async Task LookupAsync_Given_StateStoreWriteFails_Then_StillReturnsTheAnswer()
+    {
+        // Arrange
+        _dapr
+            .Setup(dapr => dapr.SaveStateAsync(
+                StateStoreName, It.IsAny<string>(), It.IsAny<ConditionsResponse>(), It.IsAny<StateOptions?>(),
+                It.IsAny<IReadOnlyDictionary<string, string>?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DaprException("State store is not reachable."));
+        SetupForecast()
+            .ReturnsAsync(Forecast(("2026-11-27T09:00", 5.3, 3.4, 250, 3)));
+
+        // Act
+        var conditions = await _lookup.LookupAsync(
+            55.6761, 12.5683, new DateTimeOffset(2026, 11, 27, 9, 37, 0, TimeSpan.Zero), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            new ConditionsResponse(5.3, 3.4, 250, 3, new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero)),
+            conditions);
     }
 
     public static TheoryData<Exception> FailedCalls() =>

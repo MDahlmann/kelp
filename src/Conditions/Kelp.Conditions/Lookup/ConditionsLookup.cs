@@ -14,11 +14,13 @@ public class ConditionsLookup
 
     private readonly IOpenMeteoForecastApi _openMeteo;
     private readonly DaprClient _dapr;
+    private readonly ILogger<ConditionsLookup> _logger;
 
-    public ConditionsLookup(IOpenMeteoForecastApi openMeteo, DaprClient dapr)
+    public ConditionsLookup(IOpenMeteoForecastApi openMeteo, DaprClient dapr, ILogger<ConditionsLookup> logger)
     {
         _openMeteo = openMeteo;
         _dapr = dapr;
+        _logger = logger;
     }
 
     public async Task<ConditionsResponse> LookupAsync(double latitude, double longitude, DateTimeOffset recordedAt,
@@ -32,16 +34,44 @@ public class ConditionsLookup
         var roundedLongitude = RoundCoordinate(longitude);
 
         var cacheKey = CacheKey(roundedLatitude, roundedLongitude, hour);
-        var cached = await _dapr.GetStateAsync<ConditionsResponse?>(StateStoreName, cacheKey, cancellationToken: cancellationToken);
+        var cached = await ReadCacheAsync(cacheKey, cancellationToken);
         if (cached != null) return cached;
 
         var forecast = await GetForecastAsync(roundedLatitude, roundedLongitude, hour, cancellationToken);
         var conditions = ConditionsAt(forecast.Hourly, hour);
 
-        await _dapr.SaveStateAsync(StateStoreName, cacheKey, conditions,
-            metadata: CacheMetadata, cancellationToken: cancellationToken);
+        await WriteCacheAsync(cacheKey, conditions, cancellationToken);
 
         return conditions;
+    }
+
+    // The cache only saves calls to Open-Meteo. If the state store is down, a read counts as a miss and a failed write
+    // is only logged, so Conditions keep working.
+    private async Task<ConditionsResponse?> ReadCacheAsync(string cacheKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _dapr.GetStateAsync<ConditionsResponse?>(StateStoreName, cacheKey,
+                cancellationToken: cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Reading {CacheKey} from the state store failed, so Open-Meteo is asked instead.", cacheKey);
+            return null;
+        }
+    }
+
+    private async Task WriteCacheAsync(string cacheKey, ConditionsResponse conditions, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _dapr.SaveStateAsync(StateStoreName, cacheKey, conditions,
+                metadata: CacheMetadata, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Writing {CacheKey} to the state store failed, so the answer isn't cached.", cacheKey);
+        }
     }
 
     private async Task<OpenMeteoForecastDTO> GetForecastAsync(double latitude, double longitude, DateTime hour,
