@@ -30,11 +30,12 @@ internal class KelpExceptionHandler : IExceptionHandler
 
         httpContext.Response.StatusCode = mappedStatusCode ?? StatusCodes.Status500InternalServerError;
 
+        // An unmapped exception never leaks its message. It isn't even handed to the writer, so a later
+        // CustomizeProblemDetails can't copy it into the response.
         return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
-            Exception = exception,
-            // An unmapped exception never leaks its message.
+            Exception = mappedStatusCode == null ? null : exception,
             ProblemDetails = { Detail = mappedStatusCode == null ? null : exception.Message }
         });
     }

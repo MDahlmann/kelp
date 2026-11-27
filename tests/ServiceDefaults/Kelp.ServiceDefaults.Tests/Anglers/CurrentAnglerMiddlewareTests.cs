@@ -95,6 +95,41 @@ public class CurrentAnglerMiddlewareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Request_Given_UnknownRouteWithValidAnglerHeader_Then_ReturnsStatus404()
+    {
+        // Arrange
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/nowhere");
+        request.Headers.Add(AnglerHeader.Name, "3f2c9a51-7d4e-4b8a-9c1f-2e6d8b0a4c73");
+
+        // Act
+        var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Request_Given_RoutingAddedAfterMiddlewareAndNoAnglerHeader_Then_ReturnsStatus401()
+    {
+        // Arrange
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddCurrentAngler();
+        await using var app = builder.Build();
+        app.UseCurrentAngler();
+        app.UseRouting();
+        app.MapGet("/api/me", (ICurrentAngler angler) => Results.Ok(angler.Id));
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        using var client = app.GetTestClient();
+
+        // Act
+        var response = await client.GetAsync("/api/me", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Request_Given_SubscriptionEndpointWithoutAnglerHeader_Then_ReturnsStatus200()
     {
         // Act

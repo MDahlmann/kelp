@@ -7,7 +7,7 @@ using Moq;
 
 namespace Kelp.ServiceDefaults.Tests.Outbox;
 
-public class OutboxPublisherTests : IClassFixture<PostgresFixture>, IAsyncLifetime
+public class OutboxPublisherTests : IAsyncLifetime
 {
     private const string Topic = "trip-started";
 
@@ -19,13 +19,14 @@ public class OutboxPublisherTests : IClassFixture<PostgresFixture>, IAsyncLifeti
         _postgres = postgres;
     }
 
-    public async ValueTask InitializeAsync()
-    {
-        await using var db = _postgres.CreateDbContext();
-        await db.Set<OutboxMessage>().ExecuteDeleteAsync(TestContext.Current.CancellationToken);
-    }
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    // xUnit creates this class once per test, so this resets after every test. That is stricter than §12's "after
+    // each test class", which these tests need: a row left unsent by one test would be published by the next.
+    public async ValueTask DisposeAsync()
+    {
+        await _postgres.ResetAsync();
+    }
 
     [Fact]
     public async Task PublishPendingAsync_Given_UnsentRow_Then_PublishesWithRowIdAsCloudEventIdAndMarksSent()

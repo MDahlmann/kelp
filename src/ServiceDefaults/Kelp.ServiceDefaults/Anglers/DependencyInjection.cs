@@ -39,7 +39,8 @@ public static class DependencyInjection
     {
         /// <summary>
         /// Requires a valid <c>X-Angler-Id</c> header on every endpoint except system endpoints, answering <c>401</c>
-        /// otherwise. Subscription endpoints (<c>WithTopic</c>) are system endpoints automatically.
+        /// otherwise. Subscription endpoints (<c>WithTopic</c>) are system endpoints automatically. If the app calls
+        /// <c>UseRouting()</c> itself, it must come before this, or every request needs the header.
         /// </summary>
         public IApplicationBuilder UseCurrentAngler()
         {

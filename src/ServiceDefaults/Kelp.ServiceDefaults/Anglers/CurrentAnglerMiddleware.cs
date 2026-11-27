@@ -14,8 +14,10 @@ internal class CurrentAnglerMiddleware
 
     public async Task InvokeAsync(HttpContext context, CurrentAngler currentAngler, IProblemDetailsService problemDetailsService)
     {
+        // Fails closed: with no endpoint (an unknown route, or routing placed after this middleware) the header is
+        // still required, so a misordered pipeline answers 401 instead of letting Angler-less requests through.
         var endpoint = context.GetEndpoint();
-        if (endpoint == null || IsSystemEndpoint(endpoint))
+        if (endpoint != null && IsSystemEndpoint(endpoint))
         {
             await _next(context);
             return;

@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using Kelp.ServiceDefaults.Problems;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Kelp.ServiceDefaults.Tests.Problems;
 
@@ -17,21 +20,28 @@ public class KelpExceptionHandlerTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        var builder = WebApplication.CreateBuilder();
+        _app = await StartAppAsync(Environments.Production);
+        _client = _app.GetTestClient();
+    }
+
+    private static async Task<WebApplication> StartAppAsync(string environmentName, Action<IServiceCollection>? configureServices = null)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environmentName });
         builder.WebHost.UseTestServer();
+        configureServices?.Invoke(builder.Services);
         builder.Services.AddKelpProblemDetails(map => map
             .Add<TestConflictException>(409)
             .Add<TestBadRequestException>(400));
 
-        _app = builder.Build();
-        _app.UseExceptionHandler();
-        _app.MapGet("/not-found", () => { throw new KeyNotFoundException("Trip not found."); });
-        _app.MapGet("/conflict", () => { throw new TestConflictException("Angler already has an active Trip."); });
-        _app.MapGet("/derived", () => { throw new TestDerivedBadRequestException("Spot name is too long."); });
-        _app.MapGet("/unmapped", () => { throw new InvalidOperationException(SecretMessage); });
+        var app = builder.Build();
+        app.UseExceptionHandler();
+        app.MapGet("/not-found", () => { throw new KeyNotFoundException("Trip not found."); });
+        app.MapGet("/conflict", () => { throw new TestConflictException("Angler already has an active Trip."); });
+        app.MapGet("/derived", () => { throw new TestDerivedBadRequestException("Spot name is too long."); });
+        app.MapGet("/unmapped", () => { throw new InvalidOperationException(SecretMessage); });
 
-        await _app.StartAsync();
-        _client = _app.GetTestClient();
+        await app.StartAsync();
+        return app;
     }
 
     public async ValueTask DisposeAsync()
@@ -76,11 +86,39 @@ public class KelpExceptionHandlerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Handle_Given_UnmappedException_Then_ReturnsStatus500WithoutMessage()
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public async Task Handle_Given_UnmappedException_Then_ReturnsStatus500WithoutMessage(string environmentName)
     {
+        // Arrange
+        await using var app = await StartAppAsync(environmentName);
+        using var client = app.GetTestClient();
+
         // Act
-        var response = await _client.GetAsync("/unmapped", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/unmapped", TestContext.Current.CancellationToken);
+
+        // Assert
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.DoesNotContain("hunter2", body);
+            Assert.DoesNotContain(nameof(InvalidOperationException), body);
+        });
+    }
+
+    [Fact]
+    public async Task Handle_Given_UnmappedExceptionAndHookCopyingExceptionMessage_Then_ReturnsStatus500WithoutMessage()
+    {
+        // Arrange
+        await using var app = await StartAppAsync(Environments.Production, services =>
+            services.Configure<ProblemDetailsOptions>(options =>
+                options.CustomizeProblemDetails = context => context.ProblemDetails.Detail ??= context.Exception?.Message));
+        using var client = app.GetTestClient();
+
+        // Act
+        var response = await client.GetAsync("/unmapped", TestContext.Current.CancellationToken);
 
         // Assert
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
