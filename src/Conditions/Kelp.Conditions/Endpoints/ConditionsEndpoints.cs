@@ -14,13 +14,13 @@ public static class ConditionsEndpoints
                 DateTimeOffset recordedAt, CancellationToken ct) =>
             {
                 // An error status rather than empty Conditions, so the caller's resiliency policy and RETRY take over.
-                // TODO(#18): register WeatherUnavailableException → 503 with AddKelpProblemDetails once it exists.
+                // TODO(#18): register ConditionsUnavailableException → 503 with AddKelpProblemDetails once it exists.
                 try
                 {
                     var conditions = await lookup.LookupAsync(latitude, longitude, recordedAt, ct);
                     return Results.Ok(conditions);
                 }
-                catch (WeatherUnavailableException ex)
+                catch (ConditionsUnavailableException ex)
                 {
                     return Results.Problem(ex.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
                 }

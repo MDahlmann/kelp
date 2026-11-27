@@ -10,8 +10,9 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
-        builder.Services.AddDaprClient();
-        builder.Services.AddConditionsServices(builder.Configuration);
+        builder.Services
+            .AddConditionsServices(builder.Configuration)
+            .AddDaprClient();
 
         var app = builder.Build();
 

@@ -4,9 +4,9 @@ namespace Kelp.Conditions.Lookup;
 /// Open-Meteo failed, timed out or had no values for the hour. The caller gets an error status rather than empty
 /// Conditions, so its resiliency policy and <c>RETRY</c> take over.
 /// </summary>
-public class WeatherUnavailableException : Exception
+public class ConditionsUnavailableException : Exception
 {
-    public WeatherUnavailableException(string message, Exception? innerException = null)
+    public ConditionsUnavailableException(string message, Exception? innerException = null)
         : base(message, innerException)
     {
     }

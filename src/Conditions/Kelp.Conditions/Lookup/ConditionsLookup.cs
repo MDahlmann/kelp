@@ -55,7 +55,7 @@ public class ConditionsLookup
         // deserialise) means no weather. Only the caller giving up is passed on as it is.
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new WeatherUnavailableException("The weather API call failed.", ex);
+            throw new ConditionsUnavailableException("The weather API call failed.", ex);
         }
     }
 
@@ -63,14 +63,14 @@ public class ConditionsLookup
     private static ConditionsResponse ConditionsAt(OpenMeteoHourlyDTO hourly, DateTime hour)
     {
         var index = hourly.Time.FindIndex(time => ParseUtcHour(time) == hour);
-        if (index < 0) throw new WeatherUnavailableException($"The weather API has no slot for {hour:O}.");
+        if (index < 0) throw new ConditionsUnavailableException($"The weather API has no slot for {hour:O}.");
 
         var temperatureC = hourly.Temperature2m.ElementAtOrDefault(index);
         var windSpeedMs = hourly.WindSpeed10m.ElementAtOrDefault(index);
         var windDirectionDeg = hourly.WindDirection10m.ElementAtOrDefault(index);
         var weatherCode = hourly.WeatherCode.ElementAtOrDefault(index);
         if (temperatureC == null || windSpeedMs == null || windDirectionDeg == null || weatherCode == null)
-            throw new WeatherUnavailableException($"The weather API has no values for {hour:O}.");
+            throw new ConditionsUnavailableException($"The weather API has no values for {hour:O}.");
 
         return new ConditionsResponse(
             temperatureC.Value,

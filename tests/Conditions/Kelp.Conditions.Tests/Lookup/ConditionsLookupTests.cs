@@ -2,11 +2,14 @@ using Dapr.Client;
 using Kelp.Conditions.Lookup;
 using Kelp.Conditions.RefitInterfaces;
 using Moq;
+using Moq.Language.Flow;
 
 namespace Kelp.Conditions.Tests.Lookup;
 
 public class ConditionsLookupTests
 {
+    private const string StateStoreName = "statestore";
+
     private readonly Mock<IOpenMeteoForecastApi> _openMeteo = new();
     private readonly Mock<DaprClient> _dapr = new();
     private readonly ConditionsLookup _lookup;
@@ -22,9 +25,7 @@ public class ConditionsLookupTests
         // Arrange
         // 10:37 at +01:00 is 09:37 UTC, so the 09:00 GMT slot holds the answer.
         var recordedAt = new DateTimeOffset(2026, 11, 27, 10, 37, 12, TimeSpan.FromHours(1));
-        _openMeteo
-            .Setup(api => api.GetHourlyForecastAsync(
-                It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        SetupForecast()
             .ReturnsAsync(Forecast(
                 ("2026-11-27T08:00", 4.1, 2.0, 180, 1),
                 ("2026-11-27T09:00", 5.3, 3.4, 250, 3),
@@ -44,9 +45,7 @@ public class ConditionsLookupTests
     {
         // Arrange
         var recordedAt = new DateTimeOffset(2026, 11, 27, 9, 37, 0, TimeSpan.Zero);
-        _openMeteo
-            .Setup(api => api.GetHourlyForecastAsync(
-                It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        SetupForecast()
             .ReturnsAsync(Forecast(("2026-11-27T09:00", 5.3, 3.4, 250, 3)));
         var expected = new ConditionsResponse(5.3, 3.4, 250, 3, new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero));
 
@@ -55,7 +54,7 @@ public class ConditionsLookupTests
 
         // Assert
         _dapr.Verify(dapr => dapr.SaveStateAsync(
-            "statestore",
+            StateStoreName,
             It.IsAny<string>(),
             expected,
             It.IsAny<StateOptions?>(),
@@ -69,8 +68,8 @@ public class ConditionsLookupTests
         // Arrange
         var cached = new ConditionsResponse(7.0, 1.5, 90, 2, new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero));
         _dapr
-            .Setup(dapr => dapr.GetStateAsync<ConditionsResponse>(
-                "statestore", It.IsAny<string>(), It.IsAny<ConsistencyMode?>(),
+            .Setup(dapr => dapr.GetStateAsync<ConditionsResponse?>(
+                StateStoreName, It.IsAny<string>(), It.IsAny<ConsistencyMode?>(),
                 It.IsAny<IReadOnlyDictionary<string, string>?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(cached);
 
@@ -133,16 +132,14 @@ public class ConditionsLookupTests
 
     [Theory]
     [MemberData(nameof(FailedCalls))]
-    public async Task LookupAsync_Given_WeatherCallFails_Then_ThrowWeatherUnavailableExceptionAndCacheNothing(Exception failure)
+    public async Task LookupAsync_Given_WeatherCallFails_Then_ThrowConditionsUnavailableExceptionAndCacheNothing(Exception failure)
     {
         // Arrange
-        _openMeteo
-            .Setup(api => api.GetHourlyForecastAsync(
-                It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        SetupForecast()
             .ThrowsAsync(failure);
 
         // Act & Assert
-        await Assert.ThrowsAsync<WeatherUnavailableException>(() => _lookup.LookupAsync(
+        await Assert.ThrowsAsync<ConditionsUnavailableException>(() => _lookup.LookupAsync(
             55.6761, 12.5683, new DateTimeOffset(2026, 11, 27, 9, 37, 0, TimeSpan.Zero), TestContext.Current.CancellationToken));
         VerifyNothingCached();
     }
@@ -166,16 +163,14 @@ public class ConditionsLookupTests
 
     [Theory]
     [MemberData(nameof(UnusableForecasts))]
-    public async Task LookupAsync_Given_NoValuesForTheHour_Then_ThrowWeatherUnavailableExceptionAndCacheNothing(OpenMeteoForecastDTO forecast)
+    public async Task LookupAsync_Given_NoValuesForTheHour_Then_ThrowConditionsUnavailableExceptionAndCacheNothing(OpenMeteoForecastDTO forecast)
     {
         // Arrange
-        _openMeteo
-            .Setup(api => api.GetHourlyForecastAsync(
-                It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        SetupForecast()
             .ReturnsAsync(forecast);
 
         // Act & Assert
-        await Assert.ThrowsAsync<WeatherUnavailableException>(() => _lookup.LookupAsync(
+        await Assert.ThrowsAsync<ConditionsUnavailableException>(() => _lookup.LookupAsync(
             55.6761, 12.5683, new DateTimeOffset(2026, 11, 27, 9, 37, 0, TimeSpan.Zero), TestContext.Current.CancellationToken));
         VerifyNothingCached();
     }
@@ -185,21 +180,23 @@ public class ConditionsLookupTests
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConditionsResponse>(), It.IsAny<StateOptions?>(),
             It.IsAny<IReadOnlyDictionary<string, string>?>(), It.IsAny<CancellationToken>()), Times.Never);
 
+    private ISetup<IOpenMeteoForecastApi, Task<OpenMeteoForecastDTO>> SetupForecast()
+        => _openMeteo.Setup(api => api.GetHourlyForecastAsync(
+            It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()));
+
     // Every lookup misses the cache and gets an answer for whichever hour it asks for. Returns the keys it reads.
     private List<string> CaptureCacheKeys()
     {
         List<string> keys = [];
         _dapr
-            .Setup(dapr => dapr.GetStateAsync<ConditionsResponse>(
-                "statestore", It.IsAny<string>(), It.IsAny<ConsistencyMode?>(),
+            .Setup(dapr => dapr.GetStateAsync<ConditionsResponse?>(
+                StateStoreName, It.IsAny<string>(), It.IsAny<ConsistencyMode?>(),
                 It.IsAny<IReadOnlyDictionary<string, string>?>(), It.IsAny<CancellationToken>()))
             .Callback((string _, string key, ConsistencyMode? _, IReadOnlyDictionary<string, string>? _, CancellationToken _) => keys.Add(key))
-            .ReturnsAsync((ConditionsResponse?)null!);
-        _openMeteo
-            .Setup(api => api.GetHourlyForecastAsync(
-                It.IsAny<double>(), It.IsAny<double>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ConditionsResponse?)null);
+        SetupForecast()
             .ReturnsAsync((double _, double _, DateTime startHour, DateTime _, CancellationToken _) =>
-                Forecast((startHour.ToString("yyyy-MM-dd'T'HH:mm"), 5.3, 3.4, 250, 3)));
+                Forecast((startHour.ToString(OpenMeteoForecastDTO.HourFormat), 5.3, 3.4, 250, 3)));
         return keys;
     }
 
