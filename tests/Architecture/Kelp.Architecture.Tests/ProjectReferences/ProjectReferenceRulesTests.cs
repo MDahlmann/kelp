@@ -1,0 +1,92 @@
+namespace Kelp.Architecture.Tests.ProjectReferences;
+
+public class ProjectReferenceRulesTests
+{
+    [Fact]
+    public void FindViolations_Given_ServiceReferencesAnotherServicesContracts_Then_NamesBothProjects()
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode("Kelp.Catches.Application", ["Kelp.Trips.Contracts"]) };
+
+        // Act
+        var violations = ProjectReferenceRules.FindViolations(projects);
+
+        // Assert
+        var violation = Assert.Single(violations);
+        Assert.Multiple(() =>
+        {
+            Assert.Contains("Kelp.Catches.Application", violation);
+            Assert.Contains("Kelp.Trips.Contracts", violation);
+        });
+    }
+
+    [Theory]
+    [InlineData("Kelp.Trips.API", "Kelp.Trips.Domain")]
+    [InlineData("Kelp.Trips.API.Tests", "Kelp.Trips.API")]
+    [InlineData("Kelp.Client", "Kelp.Trips.Contracts")]
+    [InlineData("Kelp.Bff", "Kelp.Catches.Contracts")]
+    [InlineData("Kelp.Gateway", "Kelp.Client")]
+    [InlineData("Kelp.AppHost", "Kelp.Feed.API")]
+    [InlineData("Kelp.AppHost.Tests", "Kelp.AppHost")]
+    [InlineData("Kelp.Trips.API", "Kelp.ServiceDefaults")]
+    [InlineData("Kelp.Feed.Infrastructure", "Kelp.ServiceDefaults")]
+    public void FindViolations_Given_AllowedReference_Then_FindsNone(string projectName, string referenceName)
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode(projectName, [referenceName]) };
+
+        // Act
+        var violations = ProjectReferenceRules.FindViolations(projects);
+
+        // Assert
+        Assert.Empty(violations);
+    }
+
+    [Theory]
+    [InlineData("Kelp.Client", "Kelp.Trips.API")]
+    [InlineData("Kelp.Bff", "Kelp.Catches.Application")]
+    [InlineData("Kelp.Gateway", "Kelp.Feed.Contracts")]
+    [InlineData("Kelp.Trips.API", "Kelp.Client")]
+    [InlineData("Kelp.Feed.API.Tests", "Kelp.Trips.Contracts")]
+    public void FindViolations_Given_ReferenceOutsideTheExceptions_Then_FindsOne(string projectName, string referenceName)
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode(projectName, [referenceName]) };
+
+        // Act
+        var violations = ProjectReferenceRules.FindViolations(projects);
+
+        // Assert
+        Assert.Single(violations);
+    }
+
+    [Fact]
+    public void FindViolations_Given_ProjectNotNamedAfterAService_Then_ThrowArgumentException()
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode("Tools", ["Kelp.Trips.Domain"]) };
+
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => ProjectReferenceRules.FindViolations(projects));
+    }
+
+    [Theory]
+    [InlineData("Kelp.Trips.Domain")]
+    [InlineData("Kelp.Catches.Application")]
+    public void FindViolations_Given_DomainOrApplicationReferencesServiceDefaults_Then_NamesBothProjects(string projectName)
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode(projectName, ["Kelp.ServiceDefaults"]) };
+
+        // Act
+        var violations = ProjectReferenceRules.FindViolations(projects);
+
+        // Assert
+        var violation = Assert.Single(violations);
+        Assert.Multiple(() =>
+        {
+            Assert.Contains(projectName, violation);
+            Assert.Contains("Kelp.ServiceDefaults", violation);
+        });
+    }
+}
