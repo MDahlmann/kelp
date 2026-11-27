@@ -35,6 +35,10 @@ public class ProjectReferenceRulesTests
     [InlineData("Kelp.AppHost.Tests", "Kelp.AppHost")]
     [InlineData("Kelp.Trips.API", "Kelp.ServiceDefaults")]
     [InlineData("Kelp.Feed.Infrastructure", "Kelp.ServiceDefaults")]
+    [InlineData("Kelp.Conditions", "Kelp.ServiceDefaults")]
+    [InlineData("Kelp.Bff", "Kelp.ServiceDefaults")]
+    [InlineData("Kelp.Gateway", "Kelp.ServiceDefaults")]
+    [InlineData("Kelp.Client.Tests", "Kelp.ServiceDefaults")]
     public void FindViolations_Given_AllowedReference_Then_FindsNone(string projectName, string referenceName)
     {
         // Arrange
@@ -103,7 +107,9 @@ public class ProjectReferenceRulesTests
     [Theory]
     [InlineData("Kelp.Trips.Domain")]
     [InlineData("Kelp.Catches.Application")]
-    public void FindViolations_Given_DomainOrApplicationReferencesServiceDefaults_Then_NamesBothProjects(string projectName)
+    [InlineData("Kelp.Feed.Contracts")]
+    [InlineData("Kelp.Client")]
+    public void FindViolations_Given_ProjectThatMustNotReferenceServiceDefaultsReferencesIt_Then_NamesBothProjects(string projectName)
     {
         // Arrange
         var projects = new[] { new ProjectNode(projectName, ["Kelp.ServiceDefaults"]) };

@@ -28,9 +28,9 @@ public static class ProjectReferenceRules
                 {
                     violations.Add($"{project.Name} references {reference}, which belongs to another service.");
                 }
-                else if (reference == ServiceDefaultsProject && IsDomainOrApplicationProject(project.Name))
+                else if (reference == ServiceDefaultsProject && MustNotReferenceServiceDefaults(project.Name))
                 {
-                    violations.Add($"{project.Name} references {reference}; Domain and Application projects never may.");
+                    violations.Add($"{project.Name} references {reference}; Domain, Application, Contracts and the Client never may.");
                 }
                 else if (BreaksLayerRule(project.Name, reference))
                 {
@@ -84,7 +84,12 @@ public static class ProjectReferenceRules
 
     private static bool IsContractsProject(string projectName) => LayerOf(projectName) == "Contracts";
 
-    private static bool IsDomainOrApplicationProject(string projectName) => LayerOf(projectName) is "Domain" or "Application";
+    /// <summary>
+    /// In a layered service only API and Infrastructure use the server plumbing. Contracts and the Client run in the
+    /// browser (Contracts through the Client), so they never do. Conditions, Bff and Gateway are hosts, so they may.
+    /// </summary>
+    private static bool MustNotReferenceServiceDefaults(string projectName)
+        => projectName == ClientProject || LayerOf(projectName) is "Domain" or "Application" or "Contracts";
 
     /// <summary>The third segment of a production project's name (<c>Kelp.Trips.Domain</c> → Domain), else null.</summary>
     private static string? LayerOf(string projectName)
