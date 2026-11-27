@@ -507,7 +507,8 @@ projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
   - `Kelp.Bff.Tests`: Trip Detail composition and every failure rule (404, 503, `catchesUnavailable`, 401/403 passed
     through), with the Trips and Catches Refit clients mocked.
   - `Kelp.Architecture.Tests`: parses every `.csproj` and fails on a cross-service `ProjectReference` (only
-    Client/Bff → `Kelp.<X>.Contracts` and Gateway → `Kelp.Client` are allowed) or on Domain/Application referencing `ServiceDefaults`.
+    Client/Bff → `Kelp.<X>.Contracts` and Gateway → `Kelp.Client` are allowed), on Domain/Application referencing
+    `ServiceDefaults`, or on a layer referencing a layer of its own service that §2 forbids (Contracts standing in for Shared).
   - `Kelp.AppHost.Tests`: **one** Aspire end-to-end smoke test through the gateway (start Trip → log Catch → Trip
     Detail → Feed), tagged `[Trait("Category","E2E")]`. It is dropped if ADR 0004's gate falls back to `dapr run -f`.
   - `Kelp.Gateway.Tests`: the Feed hub (`401` without `access_token`) and the `feed-entry-upserted` relay to

@@ -1,7 +1,8 @@
 namespace Kelp.Architecture.Tests.ProjectReferences;
 
 /// <summary>
-/// The project reference rules from CODING_STANDARDS.md §12 "Boundaries between services".
+/// The project reference rules from CODING_STANDARDS.md §12 "Boundaries between services", and §2's dependency
+/// rules between the layers of one service.
 /// A project belongs to the service named by the second segment of its name (<c>Kelp.Trips.API.Tests</c> → Trips),
 /// so a test project counts as part of the service it tests.
 /// </summary>
@@ -31,6 +32,10 @@ public static class ProjectReferenceRules
                 {
                     violations.Add($"{project.Name} references {reference}; Domain and Application projects never may.");
                 }
+                else if (BreaksLayerRule(project.Name, reference))
+                {
+                    violations.Add($"{project.Name} references {reference}, which its layer may not depend on (§2).");
+                }
             }
         }
 
@@ -50,6 +55,31 @@ public static class ProjectReferenceRules
         if (service == Gateway && referenceName == ClientProject) return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// The §2 dependency rules inside a layered service, with <c>Contracts</c> in place of <c>Shared</c> (§12).
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AllowedLayerReferences = new()
+    {
+        ["Contracts"] = [],
+        ["Domain"] = ["Contracts"],
+        ["Application"] = ["Domain", "Contracts"],
+        ["Infrastructure"] = ["Application", "Domain", "Contracts"],
+        ["API"] = ["Application", "Domain", "Infrastructure", "Contracts"],
+    };
+
+    /// <summary>
+    /// True when a production layer references a layer of its own service that §2 forbids. Test projects and
+    /// unlayered projects (<c>Kelp.Conditions</c>, <c>Kelp.Bff</c>) have no layer, so the rule skips them.
+    /// </summary>
+    private static bool BreaksLayerRule(string projectName, string referenceName)
+    {
+        if (ServiceOf(projectName) != ServiceOf(referenceName)) return false;
+        if (LayerOf(projectName) is not { } layer || !AllowedLayerReferences.TryGetValue(layer, out var allowed)) return false;
+        if (LayerOf(referenceName) is not { } referencedLayer) return false;
+
+        return !allowed.Contains(referencedLayer);
     }
 
     private static bool IsContractsProject(string projectName) => LayerOf(projectName) == "Contracts";

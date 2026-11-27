@@ -22,6 +22,11 @@ public class ProjectReferenceRulesTests
 
     [Theory]
     [InlineData("Kelp.Trips.API", "Kelp.Trips.Domain")]
+    [InlineData("Kelp.Trips.API", "Kelp.Trips.Infrastructure")]
+    [InlineData("Kelp.Trips.Infrastructure", "Kelp.Trips.Application")]
+    [InlineData("Kelp.Catches.Application", "Kelp.Catches.Domain")]
+    [InlineData("Kelp.Catches.Application", "Kelp.Catches.Contracts")]
+    [InlineData("Kelp.Feed.Domain", "Kelp.Feed.Contracts")]
     [InlineData("Kelp.Trips.API.Tests", "Kelp.Trips.API")]
     [InlineData("Kelp.Client", "Kelp.Trips.Contracts")]
     [InlineData("Kelp.Bff", "Kelp.Catches.Contracts")]
@@ -58,6 +63,31 @@ public class ProjectReferenceRulesTests
 
         // Assert
         Assert.Single(violations);
+    }
+
+    [Theory]
+    [InlineData("Kelp.Trips.Domain", "Kelp.Trips.Application")]
+    [InlineData("Kelp.Trips.Domain", "Kelp.Trips.Infrastructure")]
+    [InlineData("Kelp.Catches.Domain", "Kelp.Catches.API")]
+    [InlineData("Kelp.Catches.Application", "Kelp.Catches.Infrastructure")]
+    [InlineData("Kelp.Feed.Application", "Kelp.Feed.API")]
+    [InlineData("Kelp.Feed.Infrastructure", "Kelp.Feed.API")]
+    [InlineData("Kelp.Trips.Contracts", "Kelp.Trips.Domain")]
+    public void FindViolations_Given_LayerReferencesALayerItMustNot_Then_NamesBothProjects(string projectName, string referenceName)
+    {
+        // Arrange
+        var projects = new[] { new ProjectNode(projectName, [referenceName]) };
+
+        // Act
+        var violations = ProjectReferenceRules.FindViolations(projects);
+
+        // Assert
+        var violation = Assert.Single(violations);
+        Assert.Multiple(() =>
+        {
+            Assert.Contains(projectName, violation);
+            Assert.Contains(referenceName, violation);
+        });
     }
 
     [Fact]
