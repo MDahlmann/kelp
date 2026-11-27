@@ -24,9 +24,13 @@ public static class ProjectReferenceRules
             foreach (var reference in project.References)
             {
                 if (CrossesServiceBoundary(project.Name, reference))
+                {
                     violations.Add($"{project.Name} references {reference}, which belongs to another service.");
+                }
                 else if (reference == ServiceDefaultsProject && IsDomainOrApplicationProject(project.Name))
-                    violations.Add($"{project.Name} references {reference}; only API and Infrastructure projects may.");
+                {
+                    violations.Add($"{project.Name} references {reference}; Domain and Application projects never may.");
+                }
             }
         }
 

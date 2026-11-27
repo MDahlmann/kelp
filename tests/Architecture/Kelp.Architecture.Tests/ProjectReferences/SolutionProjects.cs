@@ -16,18 +16,24 @@ public static class SolutionProjects
 
         return solution
             .Descendants("Project")
-            .Select(project => Path.GetFullPath(Path.Combine(root, project.Attribute("Path")!.Value)))
+            .Select(project => (string?)project.Attribute("Path")
+                ?? throw new InvalidOperationException($"A <Project> in {SolutionFileName} has no Path."))
+            .Select(path => Path.GetFullPath(Path.Combine(root, path)))
             .Select(LoadProject)
             .ToList();
     }
 
     private static ProjectNode LoadProject(string projectPath)
     {
-        var projectDirectory = Path.GetDirectoryName(projectPath)!;
+        var projectDirectory = Path.GetDirectoryName(projectPath)
+            ?? throw new InvalidOperationException($"{projectPath} has no directory.");
 
+        // Only Include adds a reference; Update and Remove items are skipped.
         var references = XDocument.Load(projectPath)
             .Descendants("ProjectReference")
-            .Select(reference => reference.Attribute("Include")!.Value.Replace('\\',Path.DirectorySeparatorChar))
+            .Select(reference => (string?)reference.Attribute("Include"))
+            .OfType<string>()
+            .Select(include => include.Replace('\\', Path.DirectorySeparatorChar))
             .Select(include => Path.GetFileNameWithoutExtension(Path.GetFullPath(Path.Combine(projectDirectory, include))))
             .ToList();
 

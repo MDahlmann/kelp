@@ -457,7 +457,8 @@ Decided in [How much of the coding standards each service follows](https://githu
   table in [Dapr building blocks and event contracts](https://github.com/MDahlmann/kelp/issues/7).
 - Exceptions: `Kelp.Client` and `Kelp.Bff` reference the backends' `Kelp.<X>.Contracts` (ADR 0003), and
   `Kelp.Gateway` references `Kelp.Client` only to serve its files. The gateway uses no Client types and sets
-  `DisableTransitiveProjectReferences`, so the Client's Contracts never reach it.
+  `DisableTransitiveProjectReferences`, so the Client's Contracts never reach it. `Kelp.AppHost` (and its tests)
+  orchestrates every service, so it sits outside them all and may reference any app project.
 - `Kelp.ServiceDefaults` is the only project shared by services. It holds **technical plumbing only**, never contracts,
   domain types or event types:
   - `ICurrentAngler` and the `X-Angler-Id` middleware,

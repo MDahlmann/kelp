@@ -18,6 +18,9 @@ public class SolutionProjectReferencesTests
     [Fact]
     public void Load_Given_CurrentSolution_Then_ReadsProjectReferences()
     {
+        // Arrange
+        // The current Kelp.slnx on disk.
+
         // Act
         var projects = SolutionProjects.Load();
 
