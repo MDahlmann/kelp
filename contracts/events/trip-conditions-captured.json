@@ -1,0 +1,10 @@
+{
+  "tripId": "3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01",
+  "conditions": {
+    "temperatureC": 11.4,
+    "windSpeedMs": 4.2,
+    "windDirectionDeg": 225,
+    "weatherCode": 3,
+    "observedAt": "2026-06-14T05:00:00+00:00"
+  }
+}
