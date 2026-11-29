@@ -1,0 +1,10 @@
+{
+  "catchId": "8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e",
+  "conditions": {
+    "temperatureC": 12.8,
+    "windSpeedMs": 3.6,
+    "windDirectionDeg": 240,
+    "weatherCode": 61,
+    "observedAt": "2026-06-14T06:00:00+00:00"
+  }
+}
