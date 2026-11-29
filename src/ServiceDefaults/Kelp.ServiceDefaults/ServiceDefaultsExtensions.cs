@@ -1,3 +1,4 @@
+using Kelp.ServiceDefaults.Anglers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
@@ -87,17 +88,18 @@ public static class ServiceDefaultsExtensions
     extension(WebApplication app)
     {
         /// <summary>
-        /// Maps <c>/health</c> and <c>/alive</c> in Development.
+        /// Maps <c>/health</c> and <c>/alive</c> in Development, as system endpoints that need no Angler.
         /// </summary>
         public WebApplication MapDefaultEndpoints()
         {
             if (app.Environment.IsDevelopment())
             {
-                app.MapHealthChecks(HealthEndpointPath);
+                app.MapHealthChecks(HealthEndpointPath).AsSystemEndpoint();
                 app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
                 {
                     Predicate = registration => registration.Tags.Contains("live")
-                });
+                })
+                .AsSystemEndpoint();
             }
 
             return app;
