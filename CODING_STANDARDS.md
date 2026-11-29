@@ -457,7 +457,8 @@ Decided in [How much of the coding standards each service follows](https://githu
   table in [Dapr building blocks and event contracts](https://github.com/MDahlmann/kelp/issues/7).
 - Exceptions: `Kelp.Client` and `Kelp.Bff` reference the backends' `Kelp.<X>.Contracts` (ADR 0003), and
   `Kelp.Gateway` references `Kelp.Client` only to serve its files. The gateway uses no Client types and sets
-  `DisableTransitiveProjectReferences`, so the Client's Contracts never reach it.
+  `DisableTransitiveProjectReferences`, so the Client's Contracts never reach it. `Kelp.AppHost` (and its tests)
+  orchestrates every service, so it sits outside them all and may reference any app project.
 - `Kelp.ServiceDefaults` is the only project shared by services. It holds **technical plumbing only**, never contracts,
   domain types or event types:
   - `ICurrentAngler` and the `X-Angler-Id` middleware,
@@ -465,7 +466,9 @@ Decided in [How much of the coding standards each service follows](https://githu
   - the shared `IExceptionHandler`,
   - Dapr and JSON setup (string enums),
   - the `OutboxMessage` entity, the outbox helper and the `OutboxPublisher` background service.
-- Only API and Infrastructure projects reference `ServiceDefaults`. Domain and Application never do.
+- In a layered service only API and Infrastructure reference `ServiceDefaults`; Domain, Application and Contracts
+  never do. Of the unlayered projects, Conditions, Bff and Gateway may, because they are ASP.NET hosts, and
+  `Kelp.Client` never does, because it runs in the browser.
 
 ### Exceptions → HTTP (replaces the single-helper wording in §7)
 - Exception types stay in their own service: `DomainException` in Domain, and `ConcurrencyException`,
@@ -506,7 +509,8 @@ projects follow §11 and are named `Kelp.<X>.<Layer>.Tests`.
   - `Kelp.Bff.Tests`: Trip Detail composition and every failure rule (404, 503, `catchesUnavailable`, 401/403 passed
     through), with the Trips and Catches Refit clients mocked.
   - `Kelp.Architecture.Tests`: parses every `.csproj` and fails on a cross-service `ProjectReference` (only
-    Client/Bff → `Kelp.<X>.Contracts` and Gateway → `Kelp.Client` are allowed) or on Domain/Application referencing `ServiceDefaults`.
+    Client/Bff → `Kelp.<X>.Contracts` and Gateway → `Kelp.Client` are allowed), on Domain, Application, Contracts or
+    `Kelp.Client` referencing `ServiceDefaults`, or on a layer referencing a layer of its own service that §2 forbids (Contracts standing in for Shared).
   - `Kelp.AppHost.Tests`: **one** Aspire end-to-end smoke test through the gateway (start Trip → log Catch → Trip
     Detail → Feed), tagged `[Trait("Category","E2E")]`. It is dropped if ADR 0004's gate falls back to `dapr run -f`.
   - `Kelp.Gateway.Tests`: the Feed hub (`401` without `access_token`) and the `feed-entry-upserted` relay to

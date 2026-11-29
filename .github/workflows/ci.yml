@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # ubuntu-latest ships Docker, which Testcontainers needs for the Postgres containers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Kelp.slnx
+
+      - name: Build
+        run: dotnet build Kelp.slnx --no-restore --configuration Release
+
+      # The Aspire end-to-end smoke test (Category=E2E) needs the full stack, so CI leaves it out.
+      - name: Test
+        run: dotnet test Kelp.slnx --no-build --configuration Release --filter "Category!=E2E"
