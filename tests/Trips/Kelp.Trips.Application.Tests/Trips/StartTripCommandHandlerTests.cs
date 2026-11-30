@@ -59,6 +59,25 @@ public class StartTripCommandHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_Given_ServerClockFinerThanAMicrosecond_Then_TripAndEventAgreeOnTheStoredStartTime()
+    {
+        // Arrange
+        var clockWithTicks = new DateTimeOffset(2026, 6, 14, 5, 12, 33, TimeSpan.Zero).AddTicks(3_051_382);
+        var stored = new DateTimeOffset(2026, 6, 14, 5, 12, 33, TimeSpan.Zero).AddTicks(3_051_380);
+        _timeProvider.Setup(clock => clock.GetUtcNow()).Returns(clockWithTicks);
+        Trip? added = null;
+        _repository.Setup(r => r.AddTripAsync(It.IsAny<Trip>())).Callback<Trip>(trip => added = trip);
+
+        // Act
+        var tripId = await _handler.HandleAsync(new StartTripCommand(AnglerId, null, null));
+
+        // Assert
+        Assert.NotNull(added);
+        Assert.Equal(stored, added.StartedAt);
+        _repository.Verify(r => r.AddToOutbox(new TripStartedEvent(tripId, AnglerId, null, stored)), Times.Once);
+    }
+
+    [Fact]
     public async Task HandleAsync_Given_NoLocation_Then_SavesTheTripWithoutOne()
     {
         // Arrange

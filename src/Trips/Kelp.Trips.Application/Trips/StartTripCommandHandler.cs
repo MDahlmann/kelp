@@ -19,12 +19,20 @@ public class StartTripCommandHandler : ICommandHandler<StartTripCommand, Guid>
             throw new ConflictException(StartTripMessages.AlreadyActive);
 
         var startLocation = command.Location is { } location ? new Location(location.Latitude, location.Longitude) : null;
-        var trip = Trip.Start(command.AnglerId, command.SpotName, startLocation, _timeProvider.GetUtcNow());
+        var trip = Trip.Start(command.AnglerId, command.SpotName, startLocation, ServerNowToTheMicrosecond());
 
         await _tripRepository.AddTripAsync(trip);
         _tripRepository.AddToOutbox(new TripStartedEvent(trip.Id, trip.AnglerId, trip.SpotName, trip.StartedAt));
         await _tripRepository.SaveChangesAsync();
 
         return trip.Id;
+    }
+
+    // The database keeps whole microseconds, but the clock has 100 ns ticks. The event is built before the save, so
+    // without this it would carry a start time a fraction of a microsecond off the one GET /api/trips returns.
+    private DateTimeOffset ServerNowToTheMicrosecond()
+    {
+        var now = _timeProvider.GetUtcNow();
+        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 }
