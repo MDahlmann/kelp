@@ -43,7 +43,9 @@ public partial class StartTripPanel
             _errorMessage = (ex as ValidationApiException)?.Content?.Detail ?? AlreadyActiveFallbackMessage;
             return;
         }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        // Any other failure, not only network ones: an exception that escaped here would leave the panel stuck on
+        // "Starting…" with nothing on screen.
+        catch (Exception)
         {
             _errorMessage = FailedMessage;
             return;

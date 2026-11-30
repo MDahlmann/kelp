@@ -1,6 +1,5 @@
 using Kelp.Client.Trips;
 using Microsoft.AspNetCore.Components;
-using Refit;
 
 namespace Kelp.Client.Layout;
 
@@ -37,7 +36,8 @@ public partial class TripActions : IDisposable
             await ActiveTrip.RefreshAsync();
             _loadFailed = false;
         }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        // Any failure shows the notice with Try again, rather than escaping and breaking the layout.
+        catch (Exception)
         {
             _loadFailed = true;
         }
