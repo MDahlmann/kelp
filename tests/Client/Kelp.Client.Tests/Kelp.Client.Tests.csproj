@@ -4,4 +4,9 @@
     <ProjectReference Include="..\..\..\src\Client\Kelp.Client\Kelp.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The client's real Angler list, so a test can check what the app ships. -->
+    <None Include="..\..\..\src\Client\Kelp.Client\wwwroot\anglers.json" Link="anglers.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
