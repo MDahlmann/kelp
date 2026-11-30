@@ -13,7 +13,8 @@ namespace Kelp.Client.Layout;
 /// </summary>
 public partial class StartTripPanel
 {
-    private const string AlreadyActiveMessage = "You already have an active Trip. Finish it before starting a new one.";
+    // Trips explains a 409 in its problem details, so this only shows if a response arrives without them.
+    private const string AlreadyActiveFallbackMessage = "You already have an active Trip.";
     private const string FailedMessage = "Your Trip couldn't be started. Check your connection and try again.";
 
     [Inject] private ITripsApi TripsApi { get; set; } = null!;
@@ -39,7 +40,7 @@ public partial class StartTripPanel
         }
         catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
         {
-            _errorMessage = AlreadyActiveMessage;
+            _errorMessage = (ex as ValidationApiException)?.Content?.Detail ?? AlreadyActiveFallbackMessage;
             return;
         }
         catch (Exception ex) when (ex is ApiException or HttpRequestException)

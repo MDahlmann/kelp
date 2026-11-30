@@ -3,10 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Kelp.ServiceDefaults.Dapr;
 using Kelp.ServiceDefaults.Outbox;
+using Kelp.Trips.Application;
 using Kelp.Trips.Application.Trips;
 using Kelp.Trips.Contracts.Models.TripModels;
 using Kelp.Trips.Domain.Trips;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kelp.Trips.API.Tests.Endpoints;
 
@@ -83,7 +85,34 @@ public class TripEndpointsTests : IAsyncLifetime
         var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest("Reed bed", null), Ct);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(
+                "You already have an active Trip. Finish it before starting a new one.",
+                problem.GetProperty("detail").GetString());
+        });
+    }
+
+    [Fact]
+    public async Task SaveChanges_Given_ASecondActiveTripRacedPastTheCheck_Then_ThrowConflictExceptionAndWritesNoOutboxRow()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        await StartTripAsync(_fixture.CreateClient(anglerId), new StartTripRequest("Old mill weir", null));
+        await using var scope = _fixture.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<ITripRepository>();
+        var racingTrip = Trip.Start(anglerId, "Reed bed", null, TripsApiFactory.ServerNow);
+        await repository.AddTripAsync(racingTrip);
+        repository.AddToOutbox(new TripStartedEvent(racingTrip.Id, anglerId, "Reed bed", TripsApiFactory.ServerNow));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(repository.SaveChangesAsync);
+        await using var readScope = _fixture.CreateScope();
+        var rows = await _fixture.GetDbContext(readScope).Set<OutboxMessage>().ToListAsync(Ct);
+        Assert.DoesNotContain(rows, m => JsonSerializer.Deserialize<TripStartedEvent>(m.Payload, KelpJson.SerializerOptions)?.TripId == racingTrip.Id);
     }
 
     [Fact]
