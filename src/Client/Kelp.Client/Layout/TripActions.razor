@@ -1,0 +1,27 @@
+@{
+    var actions = Actions;
+}
+
+@if (_loadFailed)
+{
+    <div class="notice" role="alert">
+        Couldn't check whether you have an active Trip.
+        <button type="button" @onclick="HandleRetryAsync">Try again</button>
+    </div>
+}
+
+@if (actions.BannerText is { } bannerText)
+{
+    <div class="banner" role="status">🟢 @bannerText</div>
+}
+
+@* Only Start Trip for now: Log Catch arrives with its panel (#25). *@
+@if (actions.FloatingAction == FloatingAction.StartTrip)
+{
+    <button type="button" class="fab" @onclick="HandleOpenPanel">🚣 Start Trip</button>
+}
+
+@if (_isPanelOpen)
+{
+    <StartTripPanel OnClose="HandleClosePanelAsync" />
+}

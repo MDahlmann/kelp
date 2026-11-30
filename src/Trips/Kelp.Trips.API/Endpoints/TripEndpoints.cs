@@ -1,38 +1,35 @@
-using Dapr.Client;
-using Kelp.Trips.API.Events;
+using Kelp.ServiceDefaults.Anglers;
+using Kelp.Trips.Application;
+using Kelp.Trips.Application.Trips;
+using Kelp.Trips.Contracts.Models.TripModels;
 
 namespace Kelp.Trips.API.Endpoints;
 
 public static class TripEndpoints
 {
-    private const string PubSubName = "pubsub";
-    private const string TripStartedTopic = "trip-started";
-
     extension(WebApplication app)
     {
-        // Walking-skeleton stub: no Trip is stored yet and the event is published straight through DaprClient,
-        // without the outbox, and AnglerId is Guid.Empty until the X-Angler-Id middleware exists. The Start Trip slice
-        // replaces this with the command, repository and outbox.
+        // Every route needs X-Angler-Id (UseCurrentAngler answers 401 without it), so none calls RequireAuthorization.
         public void MapTripEndpoints()
         {
-            app.MapPost("/api/trips", async (
-                StartTripRequest request,
-                DaprClient daprClient,
-                TimeProvider timeProvider,
-                CancellationToken ct) =>
+            app.MapPost("/api/trips", async (StartTripRequest request, ICurrentAngler angler, ICommandDispatcher dispatcher) =>
             {
-                var tripStarted = new TripStartedEvent(
-                    Guid.NewGuid(),
-                    Guid.Empty,
-                    request.SpotName,
-                    timeProvider.GetUtcNow());
+                var command = new StartTripCommand(angler.Id, request.SpotName, request.Location);
+                var tripId = await dispatcher.DispatchAsync<StartTripCommand, Guid>(command);
+                return Results.Ok(tripId);
+            });
 
-                await daprClient.PublishEventAsync(PubSubName, TripStartedTopic, tripStarted, ct);
+            app.MapGet("/api/trips/active", async (IQueryDispatcher dispatcher) =>
+            {
+                var activeTrips = await dispatcher.DispatchAsync<GetActiveTripsQuery, List<ActiveTripResponse>>(new GetActiveTripsQuery());
+                return Results.Ok(activeTrips);
+            });
 
-                return Results.Ok(tripStarted.TripId);
+            app.MapGet("/api/trips/{id:guid}", async (Guid id, IQueryDispatcher dispatcher) =>
+            {
+                var trip = await dispatcher.DispatchAsync<GetTripQuery, TripResponse>(new GetTripQuery(id));
+                return Results.Ok(trip);
             });
         }
     }
 }
-
-public record StartTripRequest(string? SpotName);

@@ -1,5 +1,12 @@
 using Kelp.ServiceDefaults;
+using Kelp.ServiceDefaults.Anglers;
+using Kelp.ServiceDefaults.Dapr;
+using Kelp.ServiceDefaults.Outbox;
+using Kelp.ServiceDefaults.Problems;
 using Kelp.Trips.API.Endpoints;
+using Kelp.Trips.Application;
+using Kelp.Trips.Domain;
+using Kelp.Trips.Infrastructure;
 
 namespace Kelp.Trips.API;
 
@@ -10,10 +17,26 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
-        builder.Services.AddDaprClient();
-        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services
+            .AddKelpDapr()
+            .AddCurrentAngler()
+            .AddKelpProblemDetails(map => map
+                .Add<DomainException>(StatusCodes.Status400BadRequest)
+                .Add<ConflictException>(StatusCodes.Status409Conflict))
+            .AddApplicationServices()
+            .AddInfrastructureServices(builder.Configuration)
+            .AddOutboxPublisher<TripsDbContext>()
+            .AddSingleton(TimeProvider.System);
 
         var app = builder.Build();
+
+        if (app.Environment.IsDevelopment())
+        {
+            await app.Services.MigrateTripsDatabaseAsync();
+        }
+
+        app.UseExceptionHandler();
+        app.UseCurrentAngler();
 
         app.MapDefaultEndpoints();
         app.MapTripEndpoints();
