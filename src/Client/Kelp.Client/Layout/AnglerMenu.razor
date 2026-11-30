@@ -1,0 +1,27 @@
+@inject SelectedAnglerState SelectedAngler
+
+<div class="angler-menu">
+    <button class="toggle" aria-haspopup="menu" aria-expanded="@_isOpen" @onclick="HandleToggle">
+        👤 @SelectedAngler.Angler?.Name ▾
+    </button>
+
+    @if (_isOpen)
+    {
+        <div class="backdrop" @onclick="HandleToggle"></div>
+        <div class="menu" role="menu">
+            <button role="menuitem" @onclick="HandleChangeAnglerAsync">🔁 Change Angler</button>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _isOpen;
+
+    private void HandleToggle() => _isOpen = !_isOpen;
+
+    private async Task HandleChangeAnglerAsync()
+    {
+        _isOpen = false;
+        await SelectedAngler.ClearAsync();
+    }
+}

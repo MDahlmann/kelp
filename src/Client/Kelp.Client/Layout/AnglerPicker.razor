@@ -1,0 +1,25 @@
+@inject AnglerDirectory Anglers
+@inject SelectedAnglerState SelectedAngler
+@inject NavigationManager Navigation
+
+<PageTitle>Who's fishing? · kelp</PageTitle>
+
+<div class="picker">
+    <header class="top-bar"><h1>kelp</h1></header>
+    <main class="content">
+        <h2>Who's fishing?</h2>
+        @foreach (var angler in Anglers.All)
+        {
+            <button class="btn secondary" @onclick="() => HandlePickAsync(angler)">@angler.Name</button>
+        }
+        <p class="muted">No password: pick yourself. This browser remembers you.</p>
+    </main>
+</div>
+
+@code {
+    private async Task HandlePickAsync(AnglerViewModel angler)
+    {
+        await SelectedAngler.SelectAsync(angler);
+        Navigation.NavigateTo("");
+    }
+}

@@ -1,0 +1,51 @@
+/* Shared look from prototype variant D (prototype/ui-flows). Component-specific styles live in scoped .razor.css. */
+:root {
+    --kelp-teal: #0f5257;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+button {
+    font-family: inherit;
+}
+
+body {
+    margin: 0;
+    background: #e6e9ec;
+    color: #1d2329;
+    font: 15px/1.4 system-ui, sans-serif;
+}
+
+h2 {
+    margin: 16px 0 8px;
+    color: #35505a;
+    font-size: 15px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.muted {
+    color: #6b7680;
+    font-size: 13px;
+}
+
+.btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 13px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--kelp-teal);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn.secondary {
+    background: #e3ecec;
+    color: var(--kelp-teal);
+}
