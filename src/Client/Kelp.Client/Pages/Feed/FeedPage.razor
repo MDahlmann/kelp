@@ -3,5 +3,41 @@
 <PageTitle>Feed · kelp</PageTitle>
 <SectionContent SectionName="@MainLayout.TitleSection">Feed</SectionContent>
 
-@* Placeholder until the Feed slices land. *@
-<p class="muted">The Feed shows up here.</p>
+@if (_errorMessage is not null)
+{
+    <div class="notice" role="alert">
+        @_errorMessage
+        <button type="button" @onclick="HandleRetryAsync">Try again</button>
+    </div>
+}
+
+@if (_isLoading && Entries.Count == 0)
+{
+    <p class="muted">Loading the Feed…</p>
+}
+else if (Entries.Count == 0 && _errorMessage is null)
+{
+    <p class="muted">Nothing in the Feed yet. Start a Trip and it shows up here.</p>
+}
+else
+{
+    <ul class="feed">
+        @foreach (var entry in Entries)
+        {
+            <li @key="entry.Id" class="entry">
+                <span class="icon" aria-hidden="true">🚣</span>
+                <div>
+                    <p class="text">@entry.Text</p>
+                    <time class="muted" datetime="@entry.OccurredAt.ToString("O")">@FormatOccurredAt(entry.OccurredAt)</time>
+                </div>
+            </li>
+        }
+    </ul>
+
+    @if (FeedState.CanLoadOlder)
+    {
+        <button type="button" class="btn secondary" disabled="@_isLoading" @onclick="HandleLoadOlderAsync">
+            @(_isLoading ? "Loading…" : "Load older")
+        </button>
+    }
+}

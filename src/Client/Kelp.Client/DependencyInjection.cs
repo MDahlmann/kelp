@@ -1,6 +1,7 @@
 using Kelp.Client.Anglers;
 using Kelp.Client.Api;
 using Kelp.Client.Browser;
+using Kelp.Client.Feed;
 using Kelp.Client.RefitInterfaces;
 using Kelp.Client.Trips;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,6 +22,7 @@ public static class DependencyInjection
             collection.AddSingleton<SelectedAnglerState>();
             collection.AddSingleton<IBrowserGeolocation, BrowserGeolocation>();
             collection.AddSingleton<ActiveTripState>();
+            collection.AddScoped<FeedState>();
             return collection;
         }
 

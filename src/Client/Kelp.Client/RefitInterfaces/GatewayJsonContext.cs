@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kelp.Feed.Contracts.Models.FeedModels;
 using Kelp.Trips.Contracts.Models.TripModels;
 
 namespace Kelp.Client.RefitInterfaces;
@@ -13,4 +14,5 @@ namespace Kelp.Client.RefitInterfaces;
 [JsonSerializable(typeof(Guid))]
 [JsonSerializable(typeof(StartTripRequest))]
 [JsonSerializable(typeof(List<ActiveTripResponse>))]
+[JsonSerializable(typeof(List<FeedEntryResponse>))]
 public partial class GatewayJsonContext : JsonSerializerContext;
