@@ -12,7 +12,12 @@ public partial class TripActions : IDisposable
     // The banner shows whole minutes, so redrawing twice a minute keeps its duration current.
     private static readonly TimeSpan DurationRefreshInterval = TimeSpan.FromSeconds(30);
 
+    // Catches aren't counted until #27, so the banner shows 0 until then.
+    private const int UncountedCatches = 0;
+
     [Inject] private ActiveTripState ActiveTrip { get; set; } = null!;
+
+    private TripActionsViewModel Actions => TripActionsViewModel.From(ActiveTrip.Trip, UncountedCatches, DateTimeOffset.UtcNow);
 
     private Timer? _durationTimer;
     private bool _isPanelOpen;
@@ -37,6 +42,8 @@ public partial class TripActions : IDisposable
             _loadFailed = true;
         }
     }
+
+    private async Task HandleRetryAsync() => await LoadAsync();
 
     private void HandleOpenPanel() => _isPanelOpen = true;
 

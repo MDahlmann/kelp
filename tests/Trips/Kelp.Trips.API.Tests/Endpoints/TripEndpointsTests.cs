@@ -107,7 +107,7 @@ public class TripEndpointsTests : IAsyncLifetime
         var client = _fixture.CreateClient(Guid.NewGuid());
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest(new string('a', 61), null), Ct);
+        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest(new string('a', Trip.SpotNameMaxLength + 1), null), Ct);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

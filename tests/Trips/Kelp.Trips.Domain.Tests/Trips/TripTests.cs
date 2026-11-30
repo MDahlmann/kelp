@@ -66,10 +66,10 @@ public class TripTests
     }
 
     [Fact]
-    public void Start_Given_SpotNameOf60Characters_Then_KeepsIt()
+    public void Start_Given_SpotNameAtTheMaximumLength_Then_KeepsIt()
     {
         // Arrange
-        var spotName = new string('a', 60);
+        var spotName = new string('a', Trip.SpotNameMaxLength);
 
         // Act
         var trip = Trip.Start(AnglerId, spotName, null, StartedAt);
@@ -79,10 +79,10 @@ public class TripTests
     }
 
     [Fact]
-    public void Start_Given_SpotNameLongerThan60Characters_Then_ThrowDomainException()
+    public void Start_Given_SpotNameLongerThanTheMaximum_Then_ThrowDomainException()
     {
         // Arrange
-        var spotName = new string('a', 61);
+        var spotName = new string('a', Trip.SpotNameMaxLength + 1);
 
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() => Trip.Start(AnglerId, spotName, null, StartedAt));

@@ -7,6 +7,6 @@ public class StartTripModel
 {
     public const int SpotNameMaxLength = 60;
 
-    [StringLength(SpotNameMaxLength, ErrorMessage = "A Spot name can be at most 60 characters.")]
+    [StringLength(SpotNameMaxLength, ErrorMessage = "A Spot name can be at most {1} characters.")]
     public string? SpotName { get; set; }
 }

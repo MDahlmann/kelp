@@ -1,13 +1,12 @@
 @{
-    // The Catch count stays at 0 until Catches are counted (#27).
-    var actions = TripActionsViewModel.From(ActiveTrip.Trip, 0, DateTimeOffset.UtcNow);
+    var actions = Actions;
 }
 
 @if (_loadFailed)
 {
     <div class="notice" role="alert">
         Couldn't check whether you have an active Trip.
-        <button type="button" @onclick="LoadAsync">Try again</button>
+        <button type="button" @onclick="HandleRetryAsync">Try again</button>
     </div>
 }
 
