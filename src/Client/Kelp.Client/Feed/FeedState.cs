@@ -9,7 +9,7 @@ namespace Kelp.Client.Feed;
 /// </summary>
 public class FeedState
 {
-    public const int PageSize = 20;
+    public const int Take = 20;
 
     private readonly IFeedApi _feedApi;
     private readonly List<FeedEntryResponse> _entries = [];
@@ -27,7 +27,7 @@ public class FeedState
     /// <summary>Replaces the entries with the newest page. Throws if the Feed service can't be reached.</summary>
     public async Task LoadFirstPageAsync(CancellationToken cancellationToken = default)
     {
-        var page = await _feedApi.GetFeedAsync(null, PageSize, cancellationToken);
+        var page = await _feedApi.GetFeedAsync(null, Take, cancellationToken);
         _entries.Clear();
         Append(page);
     }
@@ -36,12 +36,12 @@ public class FeedState
     public async Task LoadOlderAsync(CancellationToken cancellationToken = default)
     {
         var before = _entries.Count == 0 ? (DateTimeOffset?)null : _entries[^1].OccurredAt;
-        Append(await _feedApi.GetFeedAsync(before, PageSize, cancellationToken));
+        Append(await _feedApi.GetFeedAsync(before, Take, cancellationToken));
     }
 
     private void Append(List<FeedEntryResponse> page)
     {
         _entries.AddRange(page);
-        CanLoadOlder = page.Count == PageSize;
+        CanLoadOlder = page.Count == Take;
     }
 }

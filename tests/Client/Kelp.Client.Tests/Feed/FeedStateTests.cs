@@ -24,8 +24,8 @@ public class FeedStateTests
     public async Task LoadFirstPageAsync_Given_AFullPage_Then_ShowsItAndOffersOlder()
     {
         // Arrange
-        var page = Entries(FeedState.PageSize, newest: Morning);
-        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.PageSize, It.IsAny<CancellationToken>())).ReturnsAsync(page);
+        var page = Entries(FeedState.Take, newest: Morning);
+        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.Take, It.IsAny<CancellationToken>())).ReturnsAsync(page);
 
         // Act
         await _state.LoadFirstPageAsync(Ct);
@@ -42,7 +42,7 @@ public class FeedStateTests
     public async Task LoadFirstPageAsync_Given_LessThanAFullPage_Then_OffersNothingOlder()
     {
         // Arrange
-        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.PageSize, It.IsAny<CancellationToken>()))
+        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.Take, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Entries(3, newest: Morning));
 
         // Act
@@ -56,10 +56,10 @@ public class FeedStateTests
     public async Task LoadOlderAsync_Given_AFirstPage_Then_AppendsTheEntriesBeforeItsOldest()
     {
         // Arrange
-        var firstPage = Entries(FeedState.PageSize, newest: Morning);
+        var firstPage = Entries(FeedState.Take, newest: Morning);
         var olderPage = Entries(2, newest: Morning.AddDays(-1));
-        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.PageSize, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
-        _feedApi.Setup(api => api.GetFeedAsync(firstPage.Last().OccurredAt, FeedState.PageSize, It.IsAny<CancellationToken>())).ReturnsAsync(olderPage);
+        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.Take, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
+        _feedApi.Setup(api => api.GetFeedAsync(firstPage.Last().OccurredAt, FeedState.Take, It.IsAny<CancellationToken>())).ReturnsAsync(olderPage);
         await _state.LoadFirstPageAsync(Ct);
 
         // Act
@@ -77,9 +77,9 @@ public class FeedStateTests
     public async Task LoadFirstPageAsync_Given_OlderPagesWereLoaded_Then_StartsOverFromTheNewest()
     {
         // Arrange
-        var firstPage = Entries(FeedState.PageSize, newest: Morning);
-        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.PageSize, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
-        _feedApi.Setup(api => api.GetFeedAsync(firstPage.Last().OccurredAt, FeedState.PageSize, It.IsAny<CancellationToken>()))
+        var firstPage = Entries(FeedState.Take, newest: Morning);
+        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.Take, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
+        _feedApi.Setup(api => api.GetFeedAsync(firstPage.Last().OccurredAt, FeedState.Take, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Entries(2, newest: Morning.AddDays(-1)));
         await _state.LoadFirstPageAsync(Ct);
         await _state.LoadOlderAsync(Ct);
@@ -96,7 +96,7 @@ public class FeedStateTests
     {
         // Arrange
         var firstPage = Entries(2, newest: Morning);
-        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.PageSize, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
+        _feedApi.Setup(api => api.GetFeedAsync(null, FeedState.Take, It.IsAny<CancellationToken>())).ReturnsAsync(firstPage);
 
         // Act
         await _state.LoadOlderAsync(Ct);

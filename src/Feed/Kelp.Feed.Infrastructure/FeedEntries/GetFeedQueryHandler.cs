@@ -24,7 +24,7 @@ public class GetFeedQueryHandler : IQueryHandler<GetFeedQuery, List<FeedEntryRes
         return await entries
             .OrderByDescending(f => f.OccurredAt)
             .ThenByDescending(f => f.Id)
-            .Take(query.PageSize)
+            .Take(query.Take)
             .Select(f => new FeedEntryResponse(
                 f.Id,
                 ToResponseKind(f.Kind),
