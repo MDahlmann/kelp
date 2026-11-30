@@ -1,4 +1,5 @@
 using Kelp.Client.Anglers;
+using Kelp.Client.RefitInterfaces;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
@@ -17,6 +18,7 @@ public class Program
         var gatewayOrigin = new Uri(builder.HostEnvironment.BaseAddress);
 
         builder.Services.AddClientServices(await LoadAnglerDirectoryAsync(gatewayOrigin));
+        builder.Services.AddGatewayApi<ITripsApi>(gatewayOrigin);
 
         var host = builder.Build();
 

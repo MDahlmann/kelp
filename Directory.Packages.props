@@ -21,6 +21,11 @@
     <PackageVersion Include="Dapr.AspNetCore" Version="[1.17.4]" />
     <PackageVersion Include="Dapr.Client" Version="[1.17.4]" />
   </ItemGroup>
+  <!-- For the Application layers' DependencyInjection classes, which may not reference ASP.NET or EF Core. Same version
+       the other projects already resolve transitively. -->
+  <ItemGroup Label="Application layers">
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="[10.0.15]" />
+  </ItemGroup>
   <ItemGroup Label="Persistence">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="[10.0.15]" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="[10.0.15]" />

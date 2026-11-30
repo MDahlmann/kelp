@@ -1,0 +1,99 @@
+using Kelp.Trips.Domain.Trips;
+
+namespace Kelp.Trips.Domain.Tests.Trips;
+
+public class TripTests
+{
+    private static readonly Guid AnglerId = Guid.Parse("b7e5d3c1-9a2f-4b6e-8d1c-3e5f7a9b1c2d");
+    private static readonly DateTimeOffset StartedAt = new(2026, 6, 14, 5, 12, 33, TimeSpan.Zero);
+
+    [Fact]
+    public void Start_Given_ValidData_Then_TripIsActiveWithTheGivenValues()
+    {
+        // Arrange
+        var location = new Location(55.6761, 12.5683);
+
+        // Act
+        var trip = Trip.Start(AnglerId, "Old mill weir", location, StartedAt);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.NotEqual(Guid.Empty, trip.Id);
+            Assert.Equal(AnglerId, trip.AnglerId);
+            Assert.Equal("Old mill weir", trip.SpotName);
+            Assert.Equal(new Location(55.6761, 12.5683), trip.StartLocation);
+            Assert.Equal(StartedAt, trip.StartedAt);
+            Assert.Null(trip.FinishedAt);
+            Assert.True(trip.IsActive);
+        });
+    }
+
+    [Fact]
+    public void Start_Given_NoSpotNameAndNoLocation_Then_StartsWithout()
+    {
+        // Act
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Null(trip.SpotName);
+            Assert.Null(trip.StartLocation);
+        });
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Start_Given_BlankSpotName_Then_HasNoSpotName(string blankSpotName)
+    {
+        // Act
+        var trip = Trip.Start(AnglerId, blankSpotName, null, StartedAt);
+
+        // Assert
+        Assert.Null(trip.SpotName);
+    }
+
+    [Fact]
+    public void Start_Given_SpotNameWithSurroundingSpaces_Then_SpotNameIsTrimmed()
+    {
+        // Act
+        var trip = Trip.Start(AnglerId, "  The old pier ", null, StartedAt);
+
+        // Assert
+        Assert.Equal("The old pier", trip.SpotName);
+    }
+
+    [Fact]
+    public void Start_Given_SpotNameOf60Characters_Then_KeepsIt()
+    {
+        // Arrange
+        var spotName = new string('a', 60);
+
+        // Act
+        var trip = Trip.Start(AnglerId, spotName, null, StartedAt);
+
+        // Assert
+        Assert.Equal(spotName, trip.SpotName);
+    }
+
+    [Fact]
+    public void Start_Given_SpotNameLongerThan60Characters_Then_ThrowDomainException()
+    {
+        // Arrange
+        var spotName = new string('a', 61);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => Trip.Start(AnglerId, spotName, null, StartedAt));
+        Assert.Equal("spotName", exception.ParamName);
+    }
+
+    [Fact]
+    public void Start_Given_EmptyAnglerId_Then_ThrowDomainException()
+    {
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => Trip.Start(Guid.Empty, null, null, StartedAt));
+        Assert.Equal("anglerId", exception.ParamName);
+    }
+}

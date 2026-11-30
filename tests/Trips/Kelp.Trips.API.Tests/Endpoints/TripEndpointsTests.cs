@@ -1,0 +1,198 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Kelp.ServiceDefaults.Dapr;
+using Kelp.ServiceDefaults.Outbox;
+using Kelp.Trips.Application.Trips;
+using Kelp.Trips.Contracts.Models.TripModels;
+using Kelp.Trips.Domain.Trips;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kelp.Trips.API.Tests.Endpoints;
+
+public class TripEndpointsTests : IAsyncLifetime
+{
+    private readonly TripsApiFixture _fixture;
+
+    public TripEndpointsTests(TripsApiFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public async ValueTask DisposeAsync() => await _fixture.ResetAsync();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task StartTrip_Given_SpotNameAndLocation_Then_GetTripReturnsItActiveWithTheServersStartTime()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+
+        // Act
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", new LocationRequest(55.6761, 12.5683)));
+        var trip = await client.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+
+        // Assert
+        Assert.Equal(
+            new TripResponse(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow, null),
+            trip);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_Location_Then_StoresItAsTheStartLocation()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var tripId = await StartTripAsync(client, new StartTripRequest(null, new LocationRequest(55.6761, 12.5683)));
+
+        // Assert
+        await using var scope = _fixture.CreateScope();
+        var stored = await _fixture.GetDbContext(scope).Trips.SingleAsync(t => t.Id == tripId, Ct);
+        Assert.Equal(new Location(55.6761, 12.5683), stored.StartLocation);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_NoSpotNameAndNoLocation_Then_StartsTheTrip()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+
+        // Act
+        var tripId = await StartTripAsync(client, new StartTripRequest(null, null));
+
+        // Assert
+        var trip = await client.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+        Assert.Equal(new TripResponse(tripId, anglerId, null, TripsApiFactory.ServerNow, null), trip);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_AnglerAlreadyHasAnActiveTrip_Then_ReturnsStatus409()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+        await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest("Reed bed", null), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_AnotherAnglerHasAnActiveTrip_Then_StartsTheTrip()
+    {
+        // Arrange
+        await StartTripAsync(_fixture.CreateClient(Guid.NewGuid()), new StartTripRequest("Old mill weir", null));
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest("Old mill weir", null), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_SpotNameTooLong_Then_ReturnsStatus400()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest(new string('a', 61), null), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartTrip_Given_ValidRequest_Then_WritesTripStartedToTheOutbox()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+
+        // Act
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", new LocationRequest(55.6761, 12.5683)));
+
+        // Assert
+        await using var scope = _fixture.CreateScope();
+        var rows = await _fixture.GetDbContext(scope).Set<OutboxMessage>().ToListAsync(Ct);
+        var row = Assert.Single(rows, m => JsonSerializer.Deserialize<TripStartedEvent>(m.Payload, KelpJson.SerializerOptions)?.TripId == tripId);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("trip-started", row.Topic);
+            Assert.Null(row.SentAt);
+            Assert.Equal(
+                new TripStartedEvent(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow),
+                JsonSerializer.Deserialize<TripStartedEvent>(row.Payload, KelpJson.SerializerOptions));
+        });
+    }
+
+    [Fact]
+    public async Task GetTrip_Given_UnknownId_Then_ReturnsStatus404()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var response = await client.GetAsync($"/api/trips/{Guid.NewGuid()}", Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetActiveTrips_Given_TwoAnglersStartedTrips_Then_ListsBoth()
+    {
+        // Arrange
+        var jonas = Guid.NewGuid();
+        var sofie = Guid.NewGuid();
+        var jonasTripId = await StartTripAsync(_fixture.CreateClient(jonas), new StartTripRequest("Old mill weir", null));
+        var sofieTripId = await StartTripAsync(_fixture.CreateClient(sofie), new StartTripRequest(null, null));
+
+        // Act
+        var activeTrips = await _fixture.CreateClient(jonas).GetFromJsonAsync<List<ActiveTripResponse>>("/api/trips/active", Ct);
+
+        // Assert
+        Assert.NotNull(activeTrips);
+        Assert.Multiple(() =>
+        {
+            Assert.Contains(new ActiveTripResponse(jonas, jonasTripId, "Old mill weir", TripsApiFactory.ServerNow), activeTrips);
+            Assert.Contains(new ActiveTripResponse(sofie, sofieTripId, null, TripsApiFactory.ServerNow), activeTrips);
+        });
+    }
+
+    [Theory]
+    [InlineData("POST", "/api/trips")]
+    [InlineData("GET", "/api/trips/3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01")]
+    [InlineData("GET", "/api/trips/active")]
+    public async Task TripsEndpoint_Given_NoAnglerHeader_Then_ReturnsStatus401(string method, string url)
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        var request = new HttpRequestMessage(new HttpMethod(method), url);
+        if (method == "POST") request.Content = JsonContent.Create(new StartTripRequest(null, null));
+
+        // Act
+        var response = await client.SendAsync(request, Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<Guid> StartTripAsync(HttpClient client, StartTripRequest request)
+    {
+        var response = await client.PostAsJsonAsync("/api/trips", request, Ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<Guid>(Ct);
+    }
+}

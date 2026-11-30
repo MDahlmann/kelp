@@ -11,4 +11,9 @@
     <ProjectReference Include="..\..\..\src\Trips\Kelp.Trips.Contracts\Kelp.Trips.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The golden sample the trip-started record must serialise to exactly. -->
+    <None Include="..\..\..\contracts\events\trip-started.json" Link="GoldenSamples\trip-started.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

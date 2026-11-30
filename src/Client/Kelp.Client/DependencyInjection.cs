@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Kelp.Client.Anglers;
 using Kelp.Client.Api;
 using Kelp.Client.Browser;
+using Kelp.Client.Trips;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Refit;
 
@@ -23,6 +24,8 @@ public static class DependencyInjection
             collection.AddSingleton(anglerDirectory);
             collection.AddSingleton<IBrowserStorage, LocalBrowserStorage>();
             collection.AddSingleton<SelectedAnglerState>();
+            collection.AddSingleton<IBrowserGeolocation, BrowserGeolocation>();
+            collection.AddSingleton<ActiveTripState>();
             return collection;
         }
 

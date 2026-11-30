@@ -1,0 +1,44 @@
+.banner {
+    padding: 10px 14px;
+    border-bottom: 1px solid #c9e8d0;
+    background: #e7f6ea;
+    color: #1b5e2c;
+    font-size: 14px;
+}
+
+.notice {
+    padding: 8px 14px;
+    border-bottom: 1px solid #f1d4cf;
+    background: #fbe9e7;
+    color: #a33;
+    font-size: 13px;
+}
+
+.notice button {
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Sits above the tab bar, inside the shell (which is position: relative). */
+.fab {
+    position: absolute;
+    right: 18px;
+    bottom: 84px;
+    z-index: 3;
+    padding: 16px 22px;
+    border: 0;
+    border-radius: 99px;
+    background: #e86f2c;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px #0004;
+    cursor: pointer;
+}
