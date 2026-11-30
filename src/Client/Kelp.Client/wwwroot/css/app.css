@@ -49,3 +49,30 @@ h2 {
     background: #e3ecec;
     color: var(--kelp-teal);
 }
+
+/* The phone-width frame, teal top bar and content area shared by the shell and the picker. */
+.frame {
+    max-width: 480px;
+    margin: 0 auto;
+    background: #fff;
+}
+
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 12px 16px;
+    background: var(--kelp-teal);
+    color: #fff;
+}
+
+.top-bar h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 17px;
+}
+
+.content {
+    padding: 12px;
+}

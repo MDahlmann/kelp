@@ -22,12 +22,8 @@ public class AnglerIdHeaderHandlerTests
         await api.GetAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Multiple(() =>
-        {
-            Assert.NotNull(_network.LastRequest);
-            Assert.True(_network.LastRequest!.Headers.TryGetValues("X-Angler-Id", out var values));
-            Assert.Equal(["5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13"], values);
-        });
+        Assert.NotNull(_network.LastRequest);
+        Assert.Equal(["5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13"], _network.LastRequest.Headers.GetValues("X-Angler-Id"));
     }
 
     [Fact]
@@ -44,7 +40,8 @@ public class AnglerIdHeaderHandlerTests
         await api.GetAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(["0e7d4a91-3c52-4b8e-a6f0-91d2b7c3e845"], _network.LastRequest!.Headers.GetValues("X-Angler-Id"));
+        Assert.NotNull(_network.LastRequest);
+        Assert.Equal(["0e7d4a91-3c52-4b8e-a6f0-91d2b7c3e845"], _network.LastRequest.Headers.GetValues("X-Angler-Id"));
     }
 
     [Fact]
@@ -57,7 +54,8 @@ public class AnglerIdHeaderHandlerTests
         await api.GetAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.False(_network.LastRequest!.Headers.Contains("X-Angler-Id"));
+        Assert.NotNull(_network.LastRequest);
+        Assert.False(_network.LastRequest.Headers.Contains("X-Angler-Id"));
     }
 
     private ITestGatewayApi BuildApi()
