@@ -1,0 +1,39 @@
+.trip {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    margin: 4px 4px 12px;
+}
+
+.trip dt {
+    color: #6b7680;
+}
+
+.trip dd {
+    margin: 0;
+}
+
+.catches {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.catch {
+    padding: 10px 4px;
+    border-bottom: 1px solid #eef1f3;
+}
+
+.catch p {
+    margin: 0 0 2px;
+    font-size: 14px;
+}
+
+.catch .species {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.catch .note {
+    font-style: italic;
+}

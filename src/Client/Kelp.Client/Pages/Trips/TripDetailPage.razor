@@ -1,0 +1,80 @@
+@page "/trips/{TripId:guid}"
+
+<PageTitle>@Title · kelp</PageTitle>
+<SectionContent SectionName="@MainLayout.TitleSection">@Title</SectionContent>
+
+@if (_errorMessage is not null)
+{
+    <div class="notice" role="alert">
+        @_errorMessage
+        @if (_canRetry)
+        {
+            <button type="button" @onclick="HandleRetryAsync">Try again</button>
+        }
+    </div>
+}
+
+@if (Detail is not { } detail)
+{
+    @if (_isLoading)
+    {
+        <p class="muted">Loading the Trip…</p>
+    }
+}
+else
+{
+    <dl class="trip">
+        <dt>Spot name</dt>
+        <dd>@detail.SpotName</dd>
+        <dt>Started</dt>
+        <dd><time datetime="@detail.StartedAt.ToString("O")">@FormatTime(detail.StartedAt)</time></dd>
+        <dt>Finished</dt>
+        <dd>
+            @if (detail.FinishedAt is { } finishedAt)
+            {
+                <time datetime="@finishedAt.ToString("O")">@FormatTime(finishedAt)</time>
+            }
+            else
+            {
+                <span>Still fishing</span>
+            }
+        </dd>
+    </dl>
+
+    @* The Finish Trip button lands here with the Finish Trip slice, shown only when detail.IsActiveTrip. *@
+
+    <h2>Catches</h2>
+
+    @if (detail.CatchesUnavailable)
+    {
+        <p class="notice" role="status">Catches unavailable</p>
+    }
+    else if (detail.Catches.Count == 0)
+    {
+        <p class="muted">No Catches yet.</p>
+    }
+    else
+    {
+        <ul class="catches">
+            @foreach (var tripCatch in detail.Catches)
+            {
+                <li @key="tripCatch.Id" class="catch">
+                    <p class="species">🐟 @tripCatch.Species</p>
+                    @if (tripCatch.Details is { } details)
+                    {
+                        <p>@details</p>
+                    }
+                    @if (tripCatch.SpotName is { } spotName)
+                    {
+                        <p>at @spotName</p>
+                    }
+                    @if (tripCatch.Note is { } note)
+                    {
+                        <p class="note">@note</p>
+                    }
+                    <time class="muted" datetime="@tripCatch.LoggedAt.ToString("O")">@FormatTime(tripCatch.LoggedAt)</time>
+                </li>
+            }
+        </ul>
+    }
+}

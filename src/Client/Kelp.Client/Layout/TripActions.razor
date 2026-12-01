@@ -10,9 +10,9 @@
     </div>
 }
 
-@if (actions.BannerText is { } bannerText)
+@if (actions.BannerText is { } bannerText && ActiveTrip.Trip is { } activeTrip)
 {
-    <div class="banner" role="status">🟢 @bannerText</div>
+    <a class="banner" href="trips/@activeTrip.TripId" role="status">🟢 @bannerText</a>
 }
 
 @if (actions.FloatingAction == FloatingAction.StartTrip)

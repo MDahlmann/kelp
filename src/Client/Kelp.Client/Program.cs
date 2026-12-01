@@ -21,6 +21,7 @@ public class Program
         builder.Services.AddGatewayApi<ITripsApi>(gatewayOrigin);
         builder.Services.AddGatewayApi<ICatchesApi>(gatewayOrigin);
         builder.Services.AddGatewayApi<IFeedApi>(gatewayOrigin);
+        builder.Services.AddGatewayApi<IViewsApi>(gatewayOrigin);
 
         var host = builder.Build();
 
