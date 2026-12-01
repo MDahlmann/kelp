@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Kelp.Catches.Application.Catches;
 using Kelp.Catches.Application.KnownTrips;
-using Kelp.Catches.Application;
 using Kelp.Catches.Contracts.Models.CatchModels;
 using Kelp.Catches.Domain.Catches;
 using Kelp.Catches.Domain.KnownTrips;
@@ -153,7 +152,7 @@ public class CatchEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LogCatch_Given_ATripOnlyTripsKnows_Then_LogsTheCatchAndKeepsTheTripLocally()
+    public async Task LogCatch_Given_ATripOnlyTripsKnows_Then_GetCatchesListsIt()
     {
         // Arrange
         var anglerId = Guid.NewGuid();
@@ -165,11 +164,30 @@ public class CatchEndpointsTests : IAsyncLifetime
         var catchId = await LogCatchAsync(client, new LogCatchRequest(tripId, "Pike", null, null, null, null, null));
 
         // Assert
+        var catches = await GetCatchesAsync(client, tripId);
+        Assert.Equal([catchId], catches.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task LogCatch_Given_ATripTripsAnsweredForBefore_Then_LogsTheCatchWithoutAskingTripsAgain()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var tripId = Guid.NewGuid();
+        _fixture.Factory.TripsLookup.Setup(l => l.FindTripAsync(tripId)).ReturnsAsync(KnownTrip.Started(tripId, anglerId));
+        var client = _fixture.CreateClient(anglerId);
+        await LogCatchAsync(client, new LogCatchRequest(tripId, "Pike", null, null, null, null, null));
         _fixture.Factory.TripsLookup.Reset();
-        var secondCatchId = await LogCatchAsync(client, new LogCatchRequest(tripId, "Perch", null, null, null, null, null));
-        Assert.Equal(new HashSet<Guid> { catchId, secondCatchId },
-            (await GetCatchesAsync(client, tripId)).Select(c => c.Id).ToHashSet());
-        _fixture.Factory.TripsLookup.Verify(l => l.FindTripAsync(It.IsAny<Guid>()), Times.Never);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/catches", new LogCatchRequest(tripId, "Perch", null, null, null, null, null), Ct);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            _fixture.Factory.TripsLookup.Verify(l => l.FindTripAsync(It.IsAny<Guid>()), Times.Never);
+        });
     }
 
     [Fact]
@@ -198,8 +216,12 @@ public class CatchEndpointsTests : IAsyncLifetime
         var response = await client.PostAsJsonAsync("/api/catches", new LogCatchRequest(tripId, "Pike", null, null, null, null, null), Ct);
 
         // Assert
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Empty(await GetCatchesAsync(client, tripId));
+        var catches = await GetCatchesAsync(client, tripId);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Empty(catches);
+        });
     }
 
     [Theory]

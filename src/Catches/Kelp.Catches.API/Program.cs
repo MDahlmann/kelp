@@ -1,5 +1,6 @@
 using Kelp.Catches.API.Endpoints;
 using Kelp.Catches.Application;
+using Kelp.Catches.Application.KnownTrips;
 using Kelp.Catches.Domain;
 using Kelp.Catches.Infrastructure;
 using Kelp.ServiceDefaults;

@@ -18,7 +18,9 @@ public static class DependencyInjection
 {
     private const string ConnectionStringName = "catchesdb";
 
-    // Dapr's InvocationHandler turns http://trips/... into a call through the sidecar to the app with this id.
+    // Dapr's InvocationHandler turns http://trips/... into a call through the sidecar to the app with this id. Service
+    // discovery runs first and passes the host through only because the AppHost gives Catches no reference to Trips:
+    // a WithReference(trips) on catches would make it rewrite the host before Dapr sees it, and break the call.
     private const string TripsAppId = "trips";
 
     extension(IServiceCollection collection)

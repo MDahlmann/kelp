@@ -1,4 +1,4 @@
-namespace Kelp.Catches.Application;
+namespace Kelp.Catches.Application.KnownTrips;
 
 /// <summary>
 /// Trips couldn't be asked about a Trip that Catches has no local copy of. The API answers it with <c>503</c>.

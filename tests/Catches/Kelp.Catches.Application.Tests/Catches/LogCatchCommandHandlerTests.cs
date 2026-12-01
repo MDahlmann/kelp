@@ -176,8 +176,11 @@ public class LogCatchCommandHandlerTests
         // Act & Assert
         await Assert.ThrowsAsync<ForbiddenException>(() =>
             _handler.HandleAsync(new LogCatchCommand(AnglerId, newTripId, "Pike", null, null, null, null, null)));
-        _knownTripRepository.Verify(r => r.AddKnownTripAsync(fromTrips), Times.Once);
-        AssertNothingSaved();
+        Assert.Multiple(() =>
+        {
+            _knownTripRepository.Verify(r => r.AddKnownTripAsync(fromTrips), Times.Once);
+            AssertNothingSaved();
+        });
     }
 
     [Fact]
