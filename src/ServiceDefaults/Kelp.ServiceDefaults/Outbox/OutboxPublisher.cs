@@ -1,10 +1,10 @@
-using System.Text.Json;
 using Dapr.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace Kelp.ServiceDefaults.Outbox;
 
@@ -46,6 +46,7 @@ public class OutboxPublisher<TDbContext> : BackgroundService where TDbContext : 
         var db = scope.ServiceProvider.GetRequiredService<TDbContext>();
 
         var pending = await db.Set<OutboxMessage>()
+            .TagWith("outbox-poll")
             .Where(m => m.SentAt == null)
             .OrderBy(m => m.CreatedAt)
             .Take(_options.BatchSize)
