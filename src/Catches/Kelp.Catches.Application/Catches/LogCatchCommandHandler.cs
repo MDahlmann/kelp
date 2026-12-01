@@ -1,5 +1,6 @@
 using Kelp.Catches.Application.KnownTrips;
 using Kelp.Catches.Domain.Catches;
+using Kelp.Catches.Domain.KnownTrips;
 
 namespace Kelp.Catches.Application.Catches;
 
@@ -7,21 +8,23 @@ public class LogCatchCommandHandler : ICommandHandler<LogCatchCommand, Guid>
 {
     private readonly ICatchRepository _catchRepository;
     private readonly IKnownTripRepository _knownTripRepository;
+    private readonly ITripsLookup _tripsLookup;
     private readonly TimeProvider _timeProvider;
 
-    public LogCatchCommandHandler(ICatchRepository catchRepository, IKnownTripRepository knownTripRepository, TimeProvider timeProvider)
+    public LogCatchCommandHandler(ICatchRepository catchRepository, IKnownTripRepository knownTripRepository,
+        ITripsLookup tripsLookup, TimeProvider timeProvider)
     {
         _catchRepository = catchRepository;
         _knownTripRepository = knownTripRepository;
+        _tripsLookup = tripsLookup;
         _timeProvider = timeProvider;
     }
 
     public async Task<Guid> HandleAsync(LogCatchCommand command)
     {
-        // Only the local copy for now: a Trip whose trip-started hasn't reached Catches is 404 until the Trips
-        // fallback arrives (#26).
+        // The local copy first. Trips is asked only on a miss, such as a Trip whose trip-started hasn't arrived yet.
         var knownTrip = await _knownTripRepository.GetKnownTripAsync(command.TripId)
-            ?? throw new KeyNotFoundException($"Trip {command.TripId} was not found.");
+            ?? await LookUpAndStoreTripAsync(command.TripId);
 
         if (knownTrip.AnglerId != command.AnglerId)
             throw new ForbiddenException("You can only log Catches on your own Trip.");
@@ -46,6 +49,19 @@ public class LogCatchCommandHandler : ICommandHandler<LogCatchCommand, Guid>
         await _catchRepository.SaveChangesAsync();
 
         return loggedCatch.Id;
+    }
+
+    // The answer is stored before the Catch is checked against it, so the next Catch on this Trip needs no call to
+    // Trips even if this one is refused. If its trip-started lands in the same instant, the repository keeps that copy.
+    private async Task<KnownTrip> LookUpAndStoreTripAsync(Guid tripId)
+    {
+        var knownTrip = await _tripsLookup.FindTripAsync(tripId)
+            ?? throw new KeyNotFoundException($"Trip {tripId} was not found.");
+
+        await _knownTripRepository.AddKnownTripAsync(knownTrip);
+        await _knownTripRepository.SaveChangesAsync();
+
+        return knownTrip;
     }
 
     // The database keeps whole microseconds, but the clock has 100 ns ticks. The event is built before the save, so
