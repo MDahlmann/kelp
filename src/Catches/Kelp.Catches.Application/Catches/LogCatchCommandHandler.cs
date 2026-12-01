@@ -38,7 +38,7 @@ public class LogCatchCommandHandler : ICommandHandler<LogCatchCommand, Guid>
             loggedCatch.Id,
             loggedCatch.TripId,
             loggedCatch.AnglerId,
-            loggedCatch.Species.ToString(),
+            SpeciesCatalog.CodeOf(loggedCatch.Species),
             loggedCatch.LengthCm,
             loggedCatch.WeightKg,
             loggedCatch.SpotName,

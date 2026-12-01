@@ -10,6 +10,6 @@ public class GetSpeciesQueryHandler : IQueryHandler<GetSpeciesQuery, List<Specie
 {
     public Task<List<SpeciesResponse>> HandleAsync(GetSpeciesQuery query)
         => Task.FromResult(SpeciesCatalog.All
-            .Select(s => new SpeciesResponse(s.ToString(), SpeciesCatalog.DisplayNameOf(s)))
+            .Select(s => new SpeciesResponse(SpeciesCatalog.CodeOf(s), SpeciesCatalog.DisplayNameOf(s)))
             .ToList());
 }

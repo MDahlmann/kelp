@@ -1,6 +1,7 @@
 using Kelp.Catches.Application;
 using Kelp.Catches.Application.Catches;
 using Kelp.Catches.Contracts.Models.CatchModels;
+using Kelp.Catches.Domain.Catches;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kelp.Catches.Infrastructure.Catches;
@@ -24,7 +25,7 @@ public class GetCatchesQueryHandler : IQueryHandler<GetCatchesQuery, List<CatchR
                 c.Id,
                 c.TripId,
                 c.AnglerId,
-                c.Species.ToString(),
+                SpeciesCatalog.CodeOf(c.Species),
                 c.LengthCm,
                 c.WeightKg,
                 c.SpotName,
