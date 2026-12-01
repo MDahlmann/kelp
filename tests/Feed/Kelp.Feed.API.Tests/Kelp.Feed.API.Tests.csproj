@@ -12,8 +12,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The golden sample Feed's copy of trip-started must read with no missing fields. -->
+    <!-- The golden samples Feed's copies of trip-started and catch-logged must read with no missing fields. -->
     <None Include="..\..\..\contracts\events\trip-started.json" Link="GoldenSamples\trip-started.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\contracts\events\catch-logged.json" Link="GoldenSamples\catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

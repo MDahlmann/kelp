@@ -11,6 +11,9 @@ public class FeedDbContext(DbContextOptions<FeedDbContext> options) : DbContext(
     /// </summary>
     public const string OneEntryPerEventIndex = "IX_FeedEntries_Kind_TripId_CatchId";
 
+    // A Species code, as Catches writes it.
+    private const int SpeciesMaxLength = 20;
+
     public DbSet<FeedEntry> FeedEntries => Set<FeedEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -20,6 +23,7 @@ public class FeedDbContext(DbContextOptions<FeedDbContext> options) : DbContext(
             e.HasKey(f => f.Id);
             e.Property(f => f.Id).ValueGeneratedNever();
             e.Property(f => f.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(f => f.Species).HasMaxLength(SpeciesMaxLength);
 
             e.HasIndex(f => new { f.Kind, f.TripId, f.CatchId })
                 .IsUnique()

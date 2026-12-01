@@ -27,6 +27,9 @@ public partial class LogCatchPanel
     /// </summary>
     [Parameter] public string? TripSpotName { get; set; }
 
+    /// <summary>Raised when a Catch was logged, just before the panel closes.</summary>
+    [Parameter] public EventCallback OnCatchLogged { get; set; }
+
     /// <summary>Raised when the panel closes, whether or not a Catch was logged.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -88,6 +91,7 @@ public partial class LogCatchPanel
             _isLogging = false;
         }
 
+        await OnCatchLogged.InvokeAsync();
         await OnClose.InvokeAsync();
     }
 

@@ -19,6 +19,6 @@ public class GetActiveTripsQueryHandler : IQueryHandler<GetActiveTripsQuery, Lis
             .AsNoTracking()
             .Where(t => t.FinishedAt == null)
             .OrderBy(t => t.StartedAt)
-            .Select(t => new ActiveTripResponse(t.AnglerId, t.Id, t.SpotName, t.StartedAt))
+            .Select(t => new ActiveTripResponse(t.AnglerId, t.Id, t.SpotName, t.StartedAt, t.CountedCatches.Count()))
             .ToListAsync();
 }

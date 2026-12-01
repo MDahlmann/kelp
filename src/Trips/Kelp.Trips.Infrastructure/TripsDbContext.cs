@@ -9,6 +9,12 @@ public class TripsDbContext(DbContextOptions<TripsDbContext> options) : DbContex
     /// <summary>The unique index that allows one active Trip per Angler. The repository turns a violation into 409.</summary>
     public const string OneActiveTripPerAnglerIndex = "IX_Trips_AnglerId_Active";
 
+    /// <summary>
+    /// The unique index allowing one CountedCatches row per Trip and Catch. It makes a redelivered <c>catch-logged</c>
+    /// a no-op, so the repository drops a violation of it.
+    /// </summary>
+    public const string OneCountPerCatchIndex = "IX_CountedCatches_TripId_CatchId";
+
     public DbSet<Trip> Trips => Set<Trip>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -22,6 +28,19 @@ public class TripsDbContext(DbContextOptions<TripsDbContext> options) : DbContex
             {
                 location.Property(l => l.Latitude).HasColumnName("StartLatitude");
                 location.Property(l => l.Longitude).HasColumnName("StartLongitude");
+            });
+
+            e.OwnsMany(t => t.CountedCatches, counted =>
+            {
+                counted.ToTable("CountedCatches");
+                counted.WithOwner().HasForeignKey(c => c.TripId);
+                // A generated surrogate key: with (TripId, CatchId) as the key, EF would take a newly counted Catch
+                // for an existing row and never insert it.
+                counted.Property<long>("Id");
+                counted.HasKey("Id");
+                counted.HasIndex(c => new { c.TripId, c.CatchId })
+                    .IsUnique()
+                    .HasDatabaseName(OneCountPerCatchIndex);
             });
 
             // Backs up the Start Trip handler's check against two starts that race past it.

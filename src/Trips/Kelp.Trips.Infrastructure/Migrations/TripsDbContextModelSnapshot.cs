@@ -79,6 +79,32 @@ namespace Kelp.Trips.Infrastructure.Migrations
 
             modelBuilder.Entity("Kelp.Trips.Domain.Trips.Trip", b =>
                 {
+                    b.OwnsMany("Kelp.Trips.Domain.Trips.CountedCatch", "CountedCatches", b1 =>
+                        {
+                            b1.Property<long>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("bigint");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<long>("Id"));
+
+                            b1.Property<Guid>("CatchId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("TripId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("TripId", "CatchId")
+                                .IsUnique()
+                                .HasDatabaseName("IX_CountedCatches_TripId_CatchId");
+
+                            b1.ToTable("CountedCatches", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId");
+                        });
+
                     b.OwnsOne("Kelp.Trips.Domain.Trips.Location", "StartLocation", b1 =>
                         {
                             b1.Property<Guid>("TripId")
@@ -99,6 +125,8 @@ namespace Kelp.Trips.Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TripId");
                         });
+
+                    b.Navigation("CountedCatches");
 
                     b.Navigation("StartLocation");
                 });

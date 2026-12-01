@@ -40,7 +40,7 @@ public class TripEndpointsTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(
-            new TripResponse(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow, null),
+            new TripResponse(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow, null, 0),
             trip);
     }
 
@@ -71,7 +71,7 @@ public class TripEndpointsTests : IAsyncLifetime
 
         // Assert
         var trip = await client.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
-        Assert.Equal(new TripResponse(tripId, anglerId, null, TripsApiFactory.ServerNow, null), trip);
+        Assert.Equal(new TripResponse(tripId, anglerId, null, TripsApiFactory.ServerNow, null, 0), trip);
     }
 
     [Fact]
@@ -195,8 +195,8 @@ public class TripEndpointsTests : IAsyncLifetime
         Assert.NotNull(activeTrips);
         Assert.Multiple(() =>
         {
-            Assert.Contains(new ActiveTripResponse(jonas, jonasTripId, "Old mill weir", TripsApiFactory.ServerNow), activeTrips);
-            Assert.Contains(new ActiveTripResponse(sofie, sofieTripId, null, TripsApiFactory.ServerNow), activeTrips);
+            Assert.Contains(new ActiveTripResponse(jonas, jonasTripId, "Old mill weir", TripsApiFactory.ServerNow, 0), activeTrips);
+            Assert.Contains(new ActiveTripResponse(sofie, sofieTripId, null, TripsApiFactory.ServerNow, 0), activeTrips);
         });
     }
 

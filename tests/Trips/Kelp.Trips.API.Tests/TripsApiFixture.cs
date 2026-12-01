@@ -8,6 +8,9 @@ using Testcontainers.PostgreSql;
 // One Postgres container and one running Trips API for the whole test project (§12 Tests).
 [assembly: AssemblyFixture(typeof(TripsApiFixture))]
 
+// Each test class resets the shared database when it ends, so test classes run one at a time to keep them isolated.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Kelp.Trips.API.Tests;
 
 public class TripsApiFixture : IAsyncLifetime

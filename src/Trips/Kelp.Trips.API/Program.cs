@@ -36,10 +36,13 @@ public class Program
         }
 
         app.UseExceptionHandler();
+        app.UseCloudEvents();
         app.UseCurrentAngler();
 
+        app.MapSubscribeHandler().AsSystemEndpoint();
         app.MapDefaultEndpoints();
         app.MapTripEndpoints();
+        app.MapTripsSubscriptionEndpoints();
 
         await app.RunAsync();
     }

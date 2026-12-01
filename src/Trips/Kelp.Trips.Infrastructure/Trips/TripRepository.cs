@@ -21,6 +21,9 @@ public class TripRepository : ITripRepository
     public async Task<bool> HasActiveTripAsync(Guid anglerId)
         => await _db.Trips.AnyAsync(t => t.AnglerId == anglerId && t.FinishedAt == null);
 
+    public async Task<Trip?> GetByIdAsync(Guid id)
+        => await _db.Trips.SingleOrDefaultAsync(t => t.Id == id);
+
     public async Task AddTripAsync(Trip trip)
         => await _db.Trips.AddAsync(trip);
 
@@ -40,6 +43,15 @@ public class TripRepository : ITripRepository
         })
         {
             throw new ConflictException(StartTripMessages.AlreadyActive);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: TripsDbContext.OneCountPerCatchIndex
+        })
+        {
+            // The same catch-logged, delivered twice at once, raced past the handler's check: the first count stands.
+            _db.ChangeTracker.Clear();
         }
     }
 }

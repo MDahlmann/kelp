@@ -32,7 +32,10 @@ public class GetFeedQueryHandler : IQueryHandler<GetFeedQuery, List<FeedEntryRes
                 f.OccurredAt,
                 f.TripId,
                 f.CatchId,
-                f.SpotName))
+                f.SpotName,
+                f.Species,
+                f.LengthCm,
+                f.WeightKg))
             .ToListAsync();
     }
 

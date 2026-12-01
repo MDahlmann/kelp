@@ -12,7 +12,7 @@ public class TripActionsViewModelTests
     public void From_Given_NoActiveTrip_Then_OffersStartTripWithNoBanner()
     {
         // Act
-        var actions = TripActionsViewModel.From(null, 0, StartedAt);
+        var actions = TripActionsViewModel.From(null, StartedAt);
 
         // Assert
         Assert.Equal(new TripActionsViewModel(FloatingAction.StartTrip, null), actions);
@@ -22,10 +22,10 @@ public class TripActionsViewModelTests
     public void From_Given_ActiveTripAtASpot_Then_OffersLogCatchAndShowsTheBanner()
     {
         // Arrange
-        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Old mill weir", StartedAt);
+        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Old mill weir", StartedAt, 0);
 
         // Act
-        var actions = TripActionsViewModel.From(activeTrip, 0, StartedAt.AddMinutes(25).AddSeconds(40));
+        var actions = TripActionsViewModel.From(activeTrip, StartedAt.AddMinutes(25).AddSeconds(40));
 
         // Assert
         Assert.Equal(
@@ -37,10 +37,10 @@ public class TripActionsViewModelTests
     public void From_Given_ActiveTripWithoutSpotName_Then_BannerNamesNoSpot()
     {
         // Arrange
-        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), null, StartedAt);
+        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), null, StartedAt, 0);
 
         // Act
-        var actions = TripActionsViewModel.From(activeTrip, 0, StartedAt.AddMinutes(3));
+        var actions = TripActionsViewModel.From(activeTrip, StartedAt.AddMinutes(3));
 
         // Assert
         Assert.Equal("Your Trip is active · 3 min · 0 Catches", actions.BannerText);
@@ -50,10 +50,10 @@ public class TripActionsViewModelTests
     public void From_Given_TripRunningOverAnHour_Then_BannerShowsHoursAndMinutes()
     {
         // Arrange
-        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Reed bed", StartedAt);
+        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Reed bed", StartedAt, 2);
 
         // Act
-        var actions = TripActionsViewModel.From(activeTrip, 2, StartedAt.AddHours(2).AddMinutes(5));
+        var actions = TripActionsViewModel.From(activeTrip, StartedAt.AddHours(2).AddMinutes(5));
 
         // Assert
         Assert.Equal("Your Trip is active at Reed bed · 2h 5m · 2 Catches", actions.BannerText);
@@ -63,10 +63,10 @@ public class TripActionsViewModelTests
     public void From_Given_OneCatch_Then_BannerSaysCatchInTheSingular()
     {
         // Arrange
-        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Reed bed", StartedAt);
+        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), "Reed bed", StartedAt, 1);
 
         // Act
-        var actions = TripActionsViewModel.From(activeTrip, 1, StartedAt.AddMinutes(10));
+        var actions = TripActionsViewModel.From(activeTrip, StartedAt.AddMinutes(10));
 
         // Assert
         Assert.Equal("Your Trip is active at Reed bed · 10 min · 1 Catch", actions.BannerText);
@@ -76,10 +76,10 @@ public class TripActionsViewModelTests
     public void From_Given_BrowserClockBehindTheServer_Then_DurationIsZeroRatherThanNegative()
     {
         // Arrange
-        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), null, StartedAt);
+        var activeTrip = new ActiveTripResponse(AnglerId, Guid.NewGuid(), null, StartedAt, 0);
 
         // Act
-        var actions = TripActionsViewModel.From(activeTrip, 0, StartedAt.AddMinutes(-2));
+        var actions = TripActionsViewModel.From(activeTrip, StartedAt.AddMinutes(-2));
 
         // Assert
         Assert.Equal("Your Trip is active · 0 min · 0 Catches", actions.BannerText);

@@ -1,4 +1,5 @@
 using System.Net;
+using Kelp.Feed.Contracts.Models.FeedModels;
 
 namespace Kelp.Feed.API.Tests.Endpoints;
 
@@ -38,6 +39,30 @@ public class FeedEndpointsTests : IAsyncLifetime
 
         // Assert
         Assert.Equal([late, middle, early], feed.Select(e => e.TripId));
+    }
+
+    [Fact]
+    public async Task GetFeed_Given_CatchesAmongTripsStarted_Then_OrdersCatchesByWhenTheyWereLogged()
+    {
+        // Arrange
+        var subscriber = _fixture.CreateClient(null);
+        var jonasTrip = Guid.NewGuid();
+        var sofieTrip = Guid.NewGuid();
+        var firstCatch = Guid.NewGuid();
+        var secondCatch = Guid.NewGuid();
+        await subscriber.DeliverCatchLoggedAsync(secondCatch, jonasTrip, Jonas, "Perch", Morning.AddHours(3));
+        await subscriber.DeliverTripStartedAsync(jonasTrip, Jonas, "Reed bed", Morning);
+        await subscriber.DeliverTripStartedAsync(sofieTrip, Sofie, null, Morning.AddHours(2));
+        await subscriber.DeliverCatchLoggedAsync(firstCatch, jonasTrip, Jonas, "Pike", Morning.AddHours(1));
+
+        // Act
+        var feed = await _fixture.CreateClient(Jonas).GetFeedAsync();
+
+        // Assert
+        Assert.Equal(
+            [(FeedEntryKind.CatchLogged, secondCatch), (FeedEntryKind.TripStarted, (Guid?)null), (FeedEntryKind.CatchLogged, firstCatch), (FeedEntryKind.TripStarted, null)],
+            feed.Select(e => (e.Kind, e.CatchId)));
+        Assert.Equal([jonasTrip, sofieTrip, jonasTrip, jonasTrip], feed.Select(e => e.TripId));
     }
 
     [Fact]

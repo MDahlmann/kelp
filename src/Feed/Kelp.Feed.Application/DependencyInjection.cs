@@ -10,6 +10,7 @@ public static class DependencyInjection
         public IServiceCollection AddApplicationServices()
         {
             collection.AddScoped<ICommandHandler<RecordTripStartedCommand>, RecordTripStartedCommandHandler>();
+            collection.AddScoped<ICommandHandler<RecordCatchLoggedCommand>, RecordCatchLoggedCommandHandler>();
             return collection;
         }
     }

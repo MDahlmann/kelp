@@ -19,7 +19,8 @@ public class FeedApiTests
     {
         // Arrange
         _network.ResponseJson = """
-            [{"id":"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d","kind":"TripStarted","anglerId":"5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13","occurredAt":"2026-11-30T13:39:21.305138+00:00","tripId":"34f83610-0c59-4108-92cd-78aa368c9f9f","catchId":null,"spotName":"The old pier"}]
+            [{"id":"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d","kind":"TripStarted","anglerId":"5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13","occurredAt":"2026-11-30T13:39:21.305138+00:00","tripId":"34f83610-0c59-4108-92cd-78aa368c9f9f","catchId":null,"spotName":"The old pier","species":null,"lengthCm":null,"weightKg":null},
+             {"id":"2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e","kind":"CatchLogged","anglerId":"5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13","occurredAt":"2026-11-30T14:02:00+00:00","tripId":"34f83610-0c59-4108-92cd-78aa368c9f9f","catchId":"8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e","spotName":"Reed bed","species":"RainbowTrout","lengthCm":54.5,"weightKg":1.85}]
             """;
         var api = BuildApi();
 
@@ -31,7 +32,11 @@ public class FeedApiTests
             [
                 new FeedEntryResponse(Guid.Parse("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"), FeedEntryKind.TripStarted,
                     Guid.Parse("5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13"), new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero).AddTicks(3_051_380),
-                    Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"), null, "The old pier"),
+                    Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"), null, "The old pier", null, null, null),
+                new FeedEntryResponse(Guid.Parse("2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"), FeedEntryKind.CatchLogged,
+                    Guid.Parse("5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13"), new DateTimeOffset(2026, 11, 30, 14, 2, 0, TimeSpan.Zero),
+                    Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"), Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e"), "Reed bed",
+                    "RainbowTrout", 54.5m, 1.85m),
             ],
             feed);
     }

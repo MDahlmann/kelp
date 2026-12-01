@@ -28,7 +28,7 @@ else
 {
     @if (ActiveTrip.Trip is { } trip)
     {
-        <LogCatchPanel TripId="trip.TripId" TripSpotName="@trip.SpotName" OnClose="HandleClosePanelAsync" />
+        <LogCatchPanel TripId="trip.TripId" TripSpotName="@trip.SpotName" OnCatchLogged="HandleCatchLogged" OnClose="HandleClosePanelAsync" />
     }
     else
     {
