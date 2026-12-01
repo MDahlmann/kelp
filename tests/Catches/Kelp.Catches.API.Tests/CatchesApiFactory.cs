@@ -1,4 +1,5 @@
 using Dapr.Client;
+using Kelp.Catches.Application.KnownTrips;
 using Kelp.ServiceDefaults.Outbox;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,12 +13,15 @@ namespace Kelp.Catches.API.Tests;
 /// <summary>
 /// Runs the Catches API without a sidecar: <c>DaprClient</c> is a mock, events are POSTed straight to the
 /// subscription endpoints, the outbox publisher is off so tests assert the outbox row, and the clock is fixed.
+/// Trips is the <see cref="TripsLookup"/> mock, which knows no Trip until a test sets it up.
 /// </summary>
 public class CatchesApiFactory : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset ServerNow = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
 
     private readonly string _connectionString;
+
+    public Mock<ITripsLookup> TripsLookup { get; } = new();
 
     public CatchesApiFactory(string connectionString)
     {
@@ -32,6 +36,8 @@ public class CatchesApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DaprClient>();
             services.AddSingleton(new Mock<DaprClient>().Object);
             services.DisableOutboxPublisher();
+            services.RemoveAll<ITripsLookup>();
+            services.AddScoped(_ => TripsLookup.Object);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(new FixedTimeProvider(ServerNow));
         });

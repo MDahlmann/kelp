@@ -23,7 +23,8 @@ public class Program
             .AddKelpProblemDetails(map => map
                 .Add<DomainException>(StatusCodes.Status400BadRequest)
                 .Add<ForbiddenException>(StatusCodes.Status403Forbidden)
-                .Add<ConflictException>(StatusCodes.Status409Conflict))
+                .Add<ConflictException>(StatusCodes.Status409Conflict)
+                .Add<TripsUnavailableException>(StatusCodes.Status503ServiceUnavailable))
             .AddApplicationServices()
             .AddInfrastructureServices(builder.Configuration)
             .AddOutboxPublisher<CatchesDbContext>()

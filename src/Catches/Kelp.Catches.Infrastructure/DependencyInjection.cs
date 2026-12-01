@@ -1,18 +1,25 @@
+using Dapr.Client;
 using Kelp.Catches.Application;
 using Kelp.Catches.Application.Catches;
 using Kelp.Catches.Application.KnownTrips;
 using Kelp.Catches.Contracts.Models.CatchModels;
 using Kelp.Catches.Infrastructure.Catches;
 using Kelp.Catches.Infrastructure.KnownTrips;
+using Kelp.Catches.Infrastructure.RefitInterfaces;
+using Kelp.ServiceDefaults.Anglers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Refit;
 
 namespace Kelp.Catches.Infrastructure;
 
 public static class DependencyInjection
 {
     private const string ConnectionStringName = "catchesdb";
+
+    // Dapr's InvocationHandler turns http://trips/... into a call through the sidecar to the app with this id.
+    private const string TripsAppId = "trips";
 
     extension(IServiceCollection collection)
     {
@@ -25,6 +32,11 @@ public static class DependencyInjection
             collection.AddScoped<IQueryDispatcher, QueryDispatcher>();
             collection.AddScoped<ICatchRepository, CatchRepository>();
             collection.AddScoped<IKnownTripRepository, KnownTripRepository>();
+            collection.AddScoped<ITripsLookup, TripsLookup>();
+            collection.AddRefitGeneratedClient<ITripsApi>(TripsJsonContext.Default)
+                .ConfigureHttpClient(client => client.BaseAddress = new Uri($"http://{TripsAppId}"))
+                .AddHttpMessageHandler(() => new InvocationHandler())
+                .AddAnglerForwarding();
             collection.AddScoped<IQueryHandler<GetCatchesQuery, List<CatchResponse>>, GetCatchesQueryHandler>();
             collection.AddScoped<IQueryHandler<GetSpeciesQuery, List<SpeciesResponse>>, GetSpeciesQueryHandler>();
             return collection;

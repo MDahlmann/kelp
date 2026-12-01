@@ -3,12 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Kelp.Catches.Application.Catches;
 using Kelp.Catches.Application.KnownTrips;
+using Kelp.Catches.Application;
 using Kelp.Catches.Contracts.Models.CatchModels;
 using Kelp.Catches.Domain.Catches;
+using Kelp.Catches.Domain.KnownTrips;
 using Kelp.ServiceDefaults.Dapr;
 using Kelp.ServiceDefaults.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace Kelp.Catches.API.Tests.Endpoints;
 
@@ -19,6 +22,7 @@ public class CatchEndpointsTests : IAsyncLifetime
     public CatchEndpointsTests(CatchesApiFixture fixture)
     {
         _fixture = fixture;
+        _fixture.Factory.TripsLookup.Reset();
     }
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
@@ -149,7 +153,27 @@ public class CatchEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LogCatch_Given_ATripCatchesDoesNotKnow_Then_ReturnsStatus404()
+    public async Task LogCatch_Given_ATripOnlyTripsKnows_Then_LogsTheCatchAndKeepsTheTripLocally()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var tripId = Guid.NewGuid();
+        _fixture.Factory.TripsLookup.Setup(l => l.FindTripAsync(tripId)).ReturnsAsync(KnownTrip.Started(tripId, anglerId));
+        var client = _fixture.CreateClient(anglerId);
+
+        // Act
+        var catchId = await LogCatchAsync(client, new LogCatchRequest(tripId, "Pike", null, null, null, null, null));
+
+        // Assert
+        _fixture.Factory.TripsLookup.Reset();
+        var secondCatchId = await LogCatchAsync(client, new LogCatchRequest(tripId, "Perch", null, null, null, null, null));
+        Assert.Equal(new HashSet<Guid> { catchId, secondCatchId },
+            (await GetCatchesAsync(client, tripId)).Select(c => c.Id).ToHashSet());
+        _fixture.Factory.TripsLookup.Verify(l => l.FindTripAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task LogCatch_Given_ATripNeitherCatchesNorTripsKnows_Then_ReturnsStatus404()
     {
         // Arrange
         var client = _fixture.CreateClient(Guid.NewGuid());
@@ -159,6 +183,23 @@ public class CatchEndpointsTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LogCatch_Given_AnUnknownTripWhileTripsIsUnreachable_Then_ReturnsStatus503AndLogsNothing()
+    {
+        // Arrange
+        var tripId = Guid.NewGuid();
+        _fixture.Factory.TripsLookup.Setup(l => l.FindTripAsync(tripId))
+            .ThrowsAsync(new TripsUnavailableException("Trips could not be reached."));
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/catches", new LogCatchRequest(tripId, "Pike", null, null, null, null, null), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Empty(await GetCatchesAsync(client, tripId));
     }
 
     [Theory]

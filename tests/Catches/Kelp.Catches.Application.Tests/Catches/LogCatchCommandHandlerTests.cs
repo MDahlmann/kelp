@@ -16,6 +16,7 @@ public class LogCatchCommandHandlerTests
 
     private readonly Mock<ICatchRepository> _catchRepository = new();
     private readonly Mock<IKnownTripRepository> _knownTripRepository = new();
+    private readonly Mock<ITripsLookup> _tripsLookup = new();
     private readonly Mock<TimeProvider> _timeProvider = new();
     private readonly LogCatchCommandHandler _handler;
 
@@ -23,7 +24,8 @@ public class LogCatchCommandHandlerTests
     {
         _timeProvider.Setup(clock => clock.GetUtcNow()).Returns(ServerNow);
         _knownTripRepository.Setup(r => r.GetKnownTripAsync(TripId)).ReturnsAsync(KnownTrip.Started(TripId, AnglerId));
-        _handler = new LogCatchCommandHandler(_catchRepository.Object, _knownTripRepository.Object, _timeProvider.Object);
+        _handler = new LogCatchCommandHandler(_catchRepository.Object, _knownTripRepository.Object, _tripsLookup.Object,
+            _timeProvider.Object);
     }
 
     [Fact]
@@ -109,11 +111,72 @@ public class LogCatchCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_Given_ATripCatchesDoesNotKnow_Then_ThrowKeyNotFoundExceptionAndSavesNothing()
+    public async Task HandleAsync_Given_ATripOnlyTripsKnows_Then_StoresTheTripAndLogsTheCatch()
+    {
+        // Arrange
+        var newTripId = Guid.NewGuid();
+        var fromTrips = KnownTrip.Started(newTripId, AnglerId);
+        _tripsLookup.Setup(l => l.FindTripAsync(newTripId)).ReturnsAsync(fromTrips);
+
+        // Act
+        await _handler.HandleAsync(new LogCatchCommand(AnglerId, newTripId, "Pike", null, null, null, null, null));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            _knownTripRepository.Verify(r => r.AddKnownTripAsync(fromTrips), Times.Once);
+            _knownTripRepository.Verify(r => r.SaveChangesAsync(), Times.Once);
+            _catchRepository.Verify(r => r.AddCatchAsync(It.Is<Catch>(c => c.TripId == newTripId)), Times.Once);
+            _catchRepository.Verify(r => r.SaveChangesAsync(), Times.Once);
+        });
+    }
+
+    [Fact]
+    public async Task HandleAsync_Given_ATripInTheLocalCopy_Then_DoesNotAskTrips()
+    {
+        // Act
+        await _handler.HandleAsync(new LogCatchCommand(AnglerId, TripId, "Pike", null, null, null, null, null));
+
+        // Assert
+        _tripsLookup.Verify(l => l.FindTripAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_Given_ATripTripsDoesNotKnowEither_Then_ThrowKeyNotFoundExceptionAndSavesNothing()
     {
         // Act & Assert
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _handler.HandleAsync(new LogCatchCommand(AnglerId, Guid.NewGuid(), "Pike", null, null, null, null, null)));
+        AssertNothingSaved();
+        AssertNoTripStored();
+    }
+
+    [Fact]
+    public async Task HandleAsync_Given_TripsIsUnreachable_Then_ThrowTripsUnavailableExceptionAndSavesNothing()
+    {
+        // Arrange
+        var newTripId = Guid.NewGuid();
+        _tripsLookup.Setup(l => l.FindTripAsync(newTripId)).ThrowsAsync(new TripsUnavailableException("Trips is down."));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<TripsUnavailableException>(() =>
+            _handler.HandleAsync(new LogCatchCommand(AnglerId, newTripId, "Pike", null, null, null, null, null)));
+        AssertNothingSaved();
+        AssertNoTripStored();
+    }
+
+    [Fact]
+    public async Task HandleAsync_Given_TripsAnswersWithAnotherAnglersTrip_Then_StoresTheTripAndThrowForbiddenException()
+    {
+        // Arrange
+        var newTripId = Guid.NewGuid();
+        var fromTrips = KnownTrip.Started(newTripId, Guid.NewGuid());
+        _tripsLookup.Setup(l => l.FindTripAsync(newTripId)).ReturnsAsync(fromTrips);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _handler.HandleAsync(new LogCatchCommand(AnglerId, newTripId, "Pike", null, null, null, null, null)));
+        _knownTripRepository.Verify(r => r.AddKnownTripAsync(fromTrips), Times.Once);
         AssertNothingSaved();
     }
 
@@ -124,6 +187,15 @@ public class LogCatchCommandHandlerTests
         await Assert.ThrowsAsync<DomainException>(() =>
             _handler.HandleAsync(new LogCatchCommand(AnglerId, TripId, "Carp", null, null, null, null, null)));
         AssertNothingSaved();
+    }
+
+    private void AssertNoTripStored()
+    {
+        Assert.Multiple(() =>
+        {
+            _knownTripRepository.Verify(r => r.AddKnownTripAsync(It.IsAny<KnownTrip>()), Times.Never);
+            _knownTripRepository.Verify(r => r.SaveChangesAsync(), Times.Never);
+        });
     }
 
     private void AssertNothingSaved()
