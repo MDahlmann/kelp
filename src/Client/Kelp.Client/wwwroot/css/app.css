@@ -76,3 +76,24 @@ h2 {
 .content {
     padding: 12px;
 }
+
+/* A failed load, with a Try again link. Used by the trip actions and the Feed. */
+.notice {
+    padding: 8px 14px;
+    border-bottom: 1px solid #f1d4cf;
+    background: #fbe9e7;
+    color: #a33;
+    font-size: 13px;
+}
+
+.notice button {
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
