@@ -51,28 +51,41 @@
     cursor: pointer;
 }
 
-label {
+/* The form inside is the parent panel's markup, so these reach it through ::deep. */
+.sheet ::deep label {
     display: block;
     margin: 10px 0 3px;
     color: #556;
     font-size: 13px;
 }
 
-.sheet ::deep input {
+.sheet ::deep input,
+.sheet ::deep select,
+.sheet ::deep textarea {
     width: 100%;
     padding: 10px;
     border: 1px solid #ccd;
     border-radius: 10px;
+    background: #fff;
     font: inherit;
 }
 
+.sheet ::deep .row {
+    display: flex;
+    gap: 10px;
+}
+
+.sheet ::deep .row > div {
+    flex: 1;
+}
+
 .sheet ::deep .validation-message,
-.error {
+.sheet ::deep .error {
     color: #a33;
     font-size: 13px;
 }
 
-.btn:disabled {
+.sheet ::deep .btn:disabled {
     opacity: .6;
     cursor: progress;
 }

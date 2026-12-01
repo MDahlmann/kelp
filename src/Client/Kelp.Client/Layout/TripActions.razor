@@ -15,13 +15,23 @@
     <div class="banner" role="status">🟢 @bannerText</div>
 }
 
-@* Only Start Trip for now: Log Catch arrives with its panel (#25). *@
 @if (actions.FloatingAction == FloatingAction.StartTrip)
 {
     <button type="button" class="fab" @onclick="HandleOpenPanel">🚣 Start Trip</button>
 }
+else
+{
+    <button type="button" class="fab" @onclick="HandleOpenPanel">🐟 Log Catch</button>
+}
 
 @if (_isPanelOpen)
 {
-    <StartTripPanel OnClose="HandleClosePanelAsync" />
+    @if (ActiveTrip.Trip is { } trip)
+    {
+        <LogCatchPanel TripId="trip.TripId" TripSpotName="@trip.SpotName" OnClose="HandleClosePanelAsync" />
+    }
+    else
+    {
+        <StartTripPanel OnClose="HandleClosePanelAsync" />
+    }
 }

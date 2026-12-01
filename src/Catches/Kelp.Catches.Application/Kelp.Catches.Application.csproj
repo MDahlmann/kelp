@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Kelp.Catches.Domain\Kelp.Catches.Domain.csproj" />
     <ProjectReference Include="..\Kelp.Catches.Contracts\Kelp.Catches.Contracts.csproj" />
   </ItemGroup>

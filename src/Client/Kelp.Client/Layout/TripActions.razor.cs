@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Kelp.Client.Layout;
 
 /// <summary>
-/// The floating button and active-Trip banner shown on every screen, and the Start Trip panel the button opens.
+/// The floating button and active-Trip banner shown on every screen, and the panel the button opens: Start Trip, or
+/// Log Catch while the Angler has an active Trip.
 /// </summary>
 public partial class TripActions : IDisposable
 {
@@ -47,8 +48,8 @@ public partial class TripActions : IDisposable
 
     private void HandleOpenPanel() => _isPanelOpen = true;
 
-    // Reloads however the panel closed: after a start the banner appears, and after a 409 it shows the Trip that
-    // was already running.
+    // Reloads however the panel closed: after a start the banner appears, after a Start Trip 409 it shows the Trip
+    // that was already running, and after a Log Catch 409 the finished Trip's banner goes away.
     private async Task HandleClosePanelAsync()
     {
         _isPanelOpen = false;
