@@ -20,6 +20,12 @@ public class FeedEntry
 
     public string? SpotName { get; private set; }
 
+    /// <summary>The Species code of a CatchLogged entry's Catch, such as <c>RainbowTrout</c>. Every other Kind has none.</summary>
+    public string? Species { get; private set; }
+
+    public decimal? LengthCm { get; private set; }
+    public decimal? WeightKg { get; private set; }
+
     // Parameterless constructor for EF purposes
     private FeedEntry() { }
 
@@ -39,4 +45,30 @@ public class FeedEntry
     /// <summary>The entry for a started Trip. It occurred at <paramref name="startedAt"/> and has no Catch.</summary>
     public static FeedEntry TripStarted(Guid tripId, Guid anglerId, string? spotName, DateTimeOffset startedAt)
         => new(FeedEntryKind.TripStarted, anglerId, startedAt, tripId, spotName);
+
+    /// <summary>
+    /// The entry for a logged Catch. It occurred at <paramref name="loggedAt"/>, and <paramref name="spotName"/> is the
+    /// Catch's own Spot name. <paramref name="species"/> is the Species code, which Feed keeps as an opaque string.
+    /// </summary>
+    public static FeedEntry CatchLogged(
+        Guid catchId,
+        Guid tripId,
+        Guid anglerId,
+        string species,
+        decimal? lengthCm,
+        decimal? weightKg,
+        string? spotName,
+        DateTimeOffset loggedAt)
+    {
+        if (catchId == Guid.Empty) throw new DomainException("A CatchLogged entry needs a Catch.", nameof(catchId));
+        if (string.IsNullOrWhiteSpace(species)) throw new DomainException("A CatchLogged entry needs a Species.", nameof(species));
+
+        return new FeedEntry(FeedEntryKind.CatchLogged, anglerId, loggedAt, tripId, spotName)
+        {
+            CatchId = catchId,
+            Species = species,
+            LengthCm = lengthCm,
+            WeightKg = weightKg
+        };
+    }
 }

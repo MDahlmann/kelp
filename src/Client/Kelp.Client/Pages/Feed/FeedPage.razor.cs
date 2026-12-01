@@ -1,5 +1,7 @@
 using Kelp.Client.Anglers;
+using Kelp.Client.Catches;
 using Kelp.Client.Feed;
+using Kelp.Client.RefitInterfaces;
 using Microsoft.AspNetCore.Components;
 
 namespace Kelp.Client.Pages.Feed;
@@ -15,15 +17,33 @@ public partial class FeedPage
 
     [Inject] private FeedState FeedState { get; set; } = null!;
     [Inject] private AnglerDirectory Anglers { get; set; } = null!;
+    [Inject] private ICatchesApi CatchesApi { get; set; } = null!;
 
     private bool _isLoading;
     private string? _errorMessage;
     private Func<Task>? _retry;
+    private SpeciesDirectory _species = SpeciesDirectory.Empty;
 
     private IReadOnlyList<FeedEntryViewModel> Entries
-        => FeedState.Entries.Select(entry => FeedEntryViewModel.From(entry, Anglers)).ToList();
+        => FeedState.Entries.Select(entry => FeedEntryViewModel.From(entry, Anglers, _species)).ToList();
 
-    protected override async Task OnInitializedAsync() => await LoadFirstPageAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadFirstPageAsync(), LoadSpeciesAsync());
+    }
+
+    // Only for showing Species by name: without the list a Catch shows its Species code, so a failure is no notice.
+    private async Task LoadSpeciesAsync()
+    {
+        try
+        {
+            _species = new SpeciesDirectory(await CatchesApi.GetSpeciesAsync());
+        }
+        catch (Exception)
+        {
+            _species = SpeciesDirectory.Empty;
+        }
+    }
 
     private Task LoadFirstPageAsync() => RunAsync(() => FeedState.LoadFirstPageAsync(), LoadFailedMessage, LoadFirstPageAsync);
 

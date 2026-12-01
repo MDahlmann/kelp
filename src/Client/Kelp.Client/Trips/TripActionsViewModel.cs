@@ -15,12 +15,12 @@ public enum FloatingAction
 /// </summary>
 public record TripActionsViewModel(FloatingAction FloatingAction, string? BannerText)
 {
-    public static TripActionsViewModel From(ActiveTripResponse? activeTrip, int catchCount, DateTimeOffset now)
+    public static TripActionsViewModel From(ActiveTripResponse? activeTrip, DateTimeOffset now)
     {
         if (activeTrip is null) return new TripActionsViewModel(FloatingAction.StartTrip, null);
 
         var at = activeTrip.SpotName is { } spotName ? $" at {spotName}" : "";
-        var catches = catchCount == 1 ? "1 Catch" : $"{catchCount} Catches";
+        var catches = activeTrip.CatchCount == 1 ? "1 Catch" : $"{activeTrip.CatchCount} Catches";
         var banner = $"Your Trip is active{at} · {FormatDuration(now - activeTrip.StartedAt)} · {catches}";
 
         return new TripActionsViewModel(FloatingAction.LogCatch, banner);

@@ -14,6 +14,8 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
     private static readonly Guid TripId = Guid.Parse("3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01");
     private static readonly Guid AnglerId = Guid.Parse("b7e5d3c1-9a2f-4b6e-8d1c-3e5f7a9b1c2d");
     private static readonly DateTimeOffset StartedAt = new(2026, 6, 14, 5, 12, 33, TimeSpan.Zero);
+    private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
+    private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
 
     private readonly FeedApiFixture _fixture;
 
@@ -43,7 +45,7 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(
-                new FeedEntryResponse(entry.Id, FeedEntryKind.TripStarted, AnglerId, StartedAt, TripId, null, "Old mill weir"),
+                new FeedEntryResponse(entry.Id, FeedEntryKind.TripStarted, AnglerId, StartedAt, TripId, null, "Old mill weir", null, null, null),
                 entry);
         });
         Assert.Equal("SUCCESS", await ReadStatusAsync(response));
@@ -98,6 +100,85 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         // Assert
         var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
         Assert.Equal("Old mill weir", entry.SpotName);
+    }
+
+    [Fact]
+    public async Task CatchLogged_Given_ANewCatch_Then_AnswersSuccessAndTheFeedListsItsEntry()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+
+        // Act
+        var response = await client.PostAsync(
+            "/subscriptions/catch-logged",
+            CloudEvents.CatchLogged(CatchId, TripId, AnglerId, "Pike", 54.5m, 1.85m, "Reed bed", LoggedAt),
+            Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(
+                new FeedEntryResponse(entry.Id, FeedEntryKind.CatchLogged, AnglerId, LoggedAt, TripId, CatchId, "Reed bed", "Pike", 54.5m, 1.85m),
+                entry);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task CatchLogged_Given_TheSameEventDeliveredTwice_Then_AnswersSuccessAndKeepsOneEntry()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+
+        // Act
+        var response = await client.PostAsync(
+            "/subscriptions/catch-logged",
+            CloudEvents.CatchLogged(CatchId, TripId, AnglerId, "Pike", null, null, null, LoggedAt),
+            Ct);
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Single(feed);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task CatchLogged_Given_TwoCatchesOnOneTrip_Then_TheFeedListsBoth()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+
+        // Act
+        await client.DeliverCatchLoggedAsync(Guid.NewGuid(), TripId, AnglerId, "Perch", LoggedAt.AddMinutes(5));
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Equal(["Perch", "Pike"], feed.Select(e => e.Species));
+    }
+
+    [Fact]
+    public async Task SaveChanges_Given_ADuplicateCatchRacedPastTheCheck_Then_KeepsTheFirstEntryWithoutThrowing()
+    {
+        // Arrange
+        await _fixture.CreateClient(null).DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+        await using var scope = _fixture.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IFeedEntryRepository>();
+        await repository.AddEntryAsync(FeedEntry.CatchLogged(CatchId, TripId, AnglerId, "Perch", null, null, null, LoggedAt));
+
+        // Act
+        await repository.SaveChangesAsync();
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Equal("Pike", entry.Species);
     }
 
     private static async Task<string?> ReadStatusAsync(HttpResponseMessage response)

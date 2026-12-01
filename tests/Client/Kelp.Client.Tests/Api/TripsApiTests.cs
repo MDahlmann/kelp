@@ -60,8 +60,8 @@ public class TripsApiTests
     {
         // Arrange
         _network.ResponseJson = """
-            [{"anglerId":"a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961","tripId":"34f83610-0c59-4108-92cd-78aa368c9f9f","spotName":"Old mill weir","startedAt":"2026-11-30T13:39:21.305138+00:00"},
-             {"anglerId":"5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13","tripId":"a6956c08-f39c-47a4-afa7-ba547e8a3657","spotName":null,"startedAt":"2026-11-30T13:39:21.730573+00:00"}]
+            [{"anglerId":"a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961","tripId":"34f83610-0c59-4108-92cd-78aa368c9f9f","spotName":"Old mill weir","startedAt":"2026-11-30T13:39:21.305138+00:00","catchCount":2},
+             {"anglerId":"5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13","tripId":"a6956c08-f39c-47a4-afa7-ba547e8a3657","spotName":null,"startedAt":"2026-11-30T13:39:21.730573+00:00","catchCount":0}]
             """;
         var api = BuildApi();
 
@@ -72,9 +72,9 @@ public class TripsApiTests
         Assert.Equal(
             [
                 new ActiveTripResponse(Guid.Parse("a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961"), Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"),
-                    "Old mill weir", new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero).AddTicks(3_051_380)),
+                    "Old mill weir", new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero).AddTicks(3_051_380), 2),
                 new ActiveTripResponse(Guid.Parse("5b1f0c2e-8d3a-4f6b-9a71-2e4c6d8f0a13"), Guid.Parse("a6956c08-f39c-47a4-afa7-ba547e8a3657"),
-                    null, new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero).AddTicks(7_305_730)),
+                    null, new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero).AddTicks(7_305_730), 0),
             ],
             activeTrips);
     }

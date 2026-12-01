@@ -108,6 +108,6 @@ public class FeedStateTests
     // count TripStarted entries a minute apart, newest first.
     private static List<FeedEntryResponse> Entries(int count, DateTimeOffset newest)
         => Enumerable.Range(0, count)
-            .Select(i => new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, newest.AddMinutes(-i), Guid.NewGuid(), null, null))
+            .Select(i => new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, newest.AddMinutes(-i), Guid.NewGuid(), null, null, null, null, null))
             .ToList();
 }

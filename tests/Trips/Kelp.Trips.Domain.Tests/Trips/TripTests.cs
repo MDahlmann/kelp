@@ -96,4 +96,81 @@ public class TripTests
         var exception = Assert.Throws<DomainException>(() => Trip.Start(Guid.Empty, null, null, StartedAt));
         Assert.Equal("anglerId", exception.ParamName);
     }
+
+    [Fact]
+    public void Start_Given_ValidData_Then_HasNoCatches()
+    {
+        // Act
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Empty(trip.CountedCatches);
+            Assert.Equal(0, trip.CatchCount);
+        });
+    }
+
+    [Fact]
+    public void CountCatch_Given_ANewCatch_Then_CountsItAgainstTheTrip()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+        var catchId = Guid.NewGuid();
+
+        // Act
+        var counted = trip.CountCatch(catchId);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.True(counted);
+            Assert.Equal(1, trip.CatchCount);
+            Assert.Equal([new CountedCatch(trip.Id, catchId)], trip.CountedCatches);
+        });
+    }
+
+    [Fact]
+    public void CountCatch_Given_TwoDifferentCatches_Then_CountsBoth()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+        trip.CountCatch(Guid.NewGuid());
+
+        // Act
+        trip.CountCatch(Guid.NewGuid());
+
+        // Assert
+        Assert.Equal(2, trip.CatchCount);
+    }
+
+    [Fact]
+    public void CountCatch_Given_ACatchAlreadyCounted_Then_CountsItOnlyOnce()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+        var catchId = Guid.NewGuid();
+        trip.CountCatch(catchId);
+
+        // Act
+        var counted = trip.CountCatch(catchId);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.False(counted);
+            Assert.Equal(1, trip.CatchCount);
+        });
+    }
+
+    [Fact]
+    public void CountCatch_Given_EmptyCatchId_Then_ThrowDomainException()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => trip.CountCatch(Guid.Empty));
+        Assert.Equal("catchId", exception.ParamName);
+    }
 }

@@ -15,6 +15,14 @@ public class Trip
     public DateTimeOffset StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    private readonly List<CountedCatch> _countedCatches = [];
+
+    /// <summary>The Catches logged on this Trip that Trips has heard of.</summary>
+    public IReadOnlyCollection<CountedCatch> CountedCatches => _countedCatches;
+
+    /// <summary>How many distinct Catches were logged on this Trip: the size of <see cref="CountedCatches"/>.</summary>
+    public int CatchCount => _countedCatches.Count;
+
     public bool IsActive => FinishedAt == null;
 
     // Parameterless constructor for EF purposes
@@ -38,6 +46,18 @@ public class Trip
     /// </summary>
     public static Trip Start(Guid anglerId, string? spotName, Location? startLocation, DateTimeOffset startedAt)
         => new(anglerId, spotName, startLocation, startedAt);
+
+    /// <summary>
+    /// Counts a logged Catch against the Trip. Returns <c>false</c>, and changes nothing, if it was already counted.
+    /// </summary>
+    public bool CountCatch(Guid catchId)
+    {
+        if (catchId == Guid.Empty) throw new DomainException("A counted Catch needs an id.", nameof(catchId));
+        if (_countedCatches.Any(c => c.CatchId == catchId)) return false;
+
+        _countedCatches.Add(new CountedCatch(Id, catchId));
+        return true;
+    }
 
     private static string? NormalizeSpotName(string? spotName)
     {

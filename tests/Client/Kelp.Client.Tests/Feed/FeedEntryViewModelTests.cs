@@ -1,4 +1,6 @@
+using Kelp.Catches.Contracts.Models.CatchModels;
 using Kelp.Client.Anglers;
+using Kelp.Client.Catches;
 using Kelp.Client.Feed;
 using Kelp.Feed.Contracts.Models.FeedModels;
 
@@ -10,15 +12,18 @@ public class FeedEntryViewModelTests
     private static readonly Guid TripId = Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f");
     private static readonly DateTimeOffset StartedAt = new(2026, 6, 14, 5, 12, 33, TimeSpan.Zero);
     private static readonly AnglerDirectory Directory = new([new AnglerViewModel(Jonas, "Jonas")]);
+    private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
+    private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
+    private static readonly SpeciesDirectory Species = new([new SpeciesResponse("Pike", "Pike"), new SpeciesResponse("RainbowTrout", "Rainbow trout")]);
 
     [Fact]
     public void From_Given_TripStartedAtASpot_Then_SaysWhoStartedATripWhere()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier");
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null);
 
         // Act
-        var viewModel = FeedEntryViewModel.From(entry, Directory);
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
 
         // Assert
         Assert.Equal("Jonas started a Trip at The old pier", viewModel.Text);
@@ -28,10 +33,10 @@ public class FeedEntryViewModelTests
     public void From_Given_TripStartedWithoutSpotName_Then_SaysWhoStartedATrip()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
 
         // Act
-        var viewModel = FeedEntryViewModel.From(entry, Directory);
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
 
         // Assert
         Assert.Equal("Jonas started a Trip", viewModel.Text);
@@ -41,10 +46,10 @@ public class FeedEntryViewModelTests
     public void From_Given_AnAnglerMissingFromTheList_Then_NamesThemUnknown()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Guid.NewGuid(), StartedAt, TripId, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Guid.NewGuid(), StartedAt, TripId, null, null, null, null, null);
 
         // Act
-        var viewModel = FeedEntryViewModel.From(entry, Directory);
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
 
         // Assert
         Assert.Equal("Unknown Angler started a Trip", viewModel.Text);
@@ -54,12 +59,94 @@ public class FeedEntryViewModelTests
     public void From_Given_AnEntry_Then_KeepsWhenItOccurred()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
 
         // Act
-        var viewModel = FeedEntryViewModel.From(entry, Directory);
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
 
         // Assert
         Assert.Equal(StartedAt, viewModel.OccurredAt);
     }
+
+    [Fact]
+    public void From_Given_TripStarted_Then_HasNoDetailsAndTheBoatIcon()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Null(viewModel.Details);
+            Assert.Equal("🚣", viewModel.Icon);
+        });
+    }
+
+    [Fact]
+    public void From_Given_CatchLoggedAtASpot_Then_SaysWhoCaughtWhatWhereWithLengthAndWeight()
+    {
+        // Arrange
+        var entry = CatchLogged("Pike", 54.5m, 1.85m, "Reed bed");
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("Jonas caught a Pike at Reed bed", viewModel.Text);
+            Assert.Equal("54.5 cm · 1.85 kg", viewModel.Details);
+            Assert.Equal("🐟", viewModel.Icon);
+            Assert.Equal(LoggedAt, viewModel.OccurredAt);
+        });
+    }
+
+    [Fact]
+    public void From_Given_CatchLoggedWithoutSpotNameLengthOrWeight_Then_SaysWhoCaughtWhatWithNoDetails()
+    {
+        // Arrange
+        var entry = CatchLogged("Pike", null, null, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("Jonas caught a Pike", viewModel.Text);
+            Assert.Null(viewModel.Details);
+        });
+    }
+
+    [Fact]
+    public void From_Given_CatchLoggedWithOnlyAWeight_Then_DetailsShowTheWeight()
+    {
+        // Arrange
+        var entry = CatchLogged("Pike", null, 2m, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("2 kg", viewModel.Details);
+    }
+
+    [Fact]
+    public void From_Given_ASpeciesCode_Then_NamesTheSpeciesByItsDisplayName()
+    {
+        // Arrange
+        var entry = CatchLogged("RainbowTrout", null, null, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("Jonas caught a Rainbow trout", viewModel.Text);
+    }
+
+    private static FeedEntryResponse CatchLogged(string species, decimal? lengthCm, decimal? weightKg, string? spotName)
+        => new(Guid.NewGuid(), FeedEntryKind.CatchLogged, Jonas, LoggedAt, TripId, CatchId, spotName, species, lengthCm, weightKg);
 }

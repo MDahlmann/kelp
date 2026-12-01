@@ -21,6 +21,7 @@ public static class DependencyInjection
             collection.AddSingleton<IBrowserStorage, LocalBrowserStorage>();
             collection.AddSingleton<SelectedAnglerState>();
             collection.AddSingleton<IBrowserGeolocation, BrowserGeolocation>();
+            collection.AddSingleton(TimeProvider.System);
             collection.AddSingleton<ActiveTripState>();
             collection.AddScoped<FeedState>();
             return collection;

@@ -10,13 +10,21 @@ namespace Kelp.Client.Trips;
 /// </summary>
 public class ActiveTripState
 {
+    /// <summary>How many times <see cref="RefreshAfterCatchLoggedAsync"/> reads again while the count hasn't moved.</summary>
+    public const int CatchCountAttempts = 5;
+
+    // Trips counts a Catch once catch-logged reaches it through Catches' outbox, which is polled every second.
+    private static readonly TimeSpan CatchCountRetryDelay = TimeSpan.FromSeconds(1);
+
     private readonly ITripsApi _tripsApi;
     private readonly SelectedAnglerState _selectedAngler;
+    private readonly TimeProvider _timeProvider;
 
-    public ActiveTripState(ITripsApi tripsApi, SelectedAnglerState selectedAngler)
+    public ActiveTripState(ITripsApi tripsApi, SelectedAnglerState selectedAngler, TimeProvider timeProvider)
     {
         _tripsApi = tripsApi;
         _selectedAngler = selectedAngler;
+        _timeProvider = timeProvider;
     }
 
     public ActiveTripResponse? Trip { get; private set; }
@@ -39,4 +47,27 @@ public class ActiveTripState
 
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// Reloads after the Angler logged a Catch on their active Trip. Trips counts the Catch a moment later, so this
+    /// reads again, a second apart, until the count goes up or the Trip is no longer active, at most
+    /// <see cref="CatchCountAttempts"/> more times. Throws if the Trips service can't be reached.
+    /// </summary>
+    public async Task RefreshAfterCatchLoggedAsync(CancellationToken cancellationToken = default)
+    {
+        var before = Trip;
+        await RefreshAsync(cancellationToken);
+
+        for (var attempt = 0; attempt < CatchCountAttempts && HasCatchCountToCatchUp(before); attempt++)
+        {
+            await Task.Delay(CatchCountRetryDelay, _timeProvider, cancellationToken);
+            await RefreshAsync(cancellationToken);
+        }
+    }
+
+    private bool HasCatchCountToCatchUp(ActiveTripResponse? before)
+        => before is not null
+           && Trip is { } trip
+           && trip.TripId == before.TripId
+           && trip.CatchCount <= before.CatchCount;
 }

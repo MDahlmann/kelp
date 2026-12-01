@@ -25,9 +25,13 @@ else
         @foreach (var entry in Entries)
         {
             <li @key="entry.Id" class="entry">
-                <span class="icon" aria-hidden="true">🚣</span>
+                <span class="icon" aria-hidden="true">@entry.Icon</span>
                 <div>
                     <p class="text">@entry.Text</p>
+                    @if (entry.Details is { } details)
+                    {
+                        <p class="details">@details</p>
+                    }
                     <time class="muted" datetime="@entry.OccurredAt.ToString("O")">@FormatOccurredAt(entry.OccurredAt)</time>
                 </div>
             </li>

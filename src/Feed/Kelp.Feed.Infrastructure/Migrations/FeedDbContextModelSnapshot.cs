@@ -38,14 +38,24 @@ namespace Kelp.Feed.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<decimal?>("LengthCm")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Species")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("SpotName")
                         .HasColumnType("text");
 
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasColumnType("numeric");
 
                     b.HasKey("Id");
 

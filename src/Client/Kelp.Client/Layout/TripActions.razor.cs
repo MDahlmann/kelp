@@ -12,16 +12,14 @@ public partial class TripActions : IDisposable
     // The banner shows whole minutes, so redrawing twice a minute keeps its duration current.
     private static readonly TimeSpan DurationRefreshInterval = TimeSpan.FromSeconds(30);
 
-    // Catches aren't counted until #27, so the banner shows 0 until then.
-    private const int UncountedCatches = 0;
-
     [Inject] private ActiveTripState ActiveTrip { get; set; } = null!;
 
-    private TripActionsViewModel Actions => TripActionsViewModel.From(ActiveTrip.Trip, UncountedCatches, DateTimeOffset.UtcNow);
+    private TripActionsViewModel Actions => TripActionsViewModel.From(ActiveTrip.Trip, DateTimeOffset.UtcNow);
 
     private Timer? _durationTimer;
     private bool _isPanelOpen;
     private bool _loadFailed;
+    private bool _catchLogged;
 
     protected override async Task OnInitializedAsync()
     {
@@ -30,11 +28,13 @@ public partial class TripActions : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync() => LoadAsync(() => ActiveTrip.RefreshAsync());
+
+    private async Task LoadAsync(Func<Task> refresh)
     {
         try
         {
-            await ActiveTrip.RefreshAsync();
+            await refresh();
             _loadFailed = false;
         }
         // Any failure shows the notice with Try again, rather than escaping and breaking the layout.
@@ -48,12 +48,24 @@ public partial class TripActions : IDisposable
 
     private void HandleOpenPanel() => _isPanelOpen = true;
 
+    private void HandleCatchLogged() => _catchLogged = true;
+
     // Reloads however the panel closed: after a start the banner appears, after a Start Trip 409 it shows the Trip
-    // that was already running, and after a Log Catch 409 the finished Trip's banner goes away.
+    // that was already running, and after a Log Catch 409 the finished Trip's banner goes away. After a logged Catch
+    // it keeps reading until Trips has counted it, so the banner's count catches up.
     private async Task HandleClosePanelAsync()
     {
         _isPanelOpen = false;
-        await LoadAsync();
+
+        if (_catchLogged)
+        {
+            _catchLogged = false;
+            await LoadAsync(() => ActiveTrip.RefreshAfterCatchLoggedAsync());
+        }
+        else
+        {
+            await LoadAsync();
+        }
     }
 
     private void HandleActiveTripChanged() => InvokeAsync(StateHasChanged);

@@ -27,6 +27,17 @@ public static class CloudEvents
     public static StringContent TripStarted(Guid tripId, Guid anglerId, string? spotName, DateTimeOffset startedAt)
         => Wrap("trip-started", new { tripId, anglerId, spotName, startedAt });
 
+    public static StringContent CatchLogged(
+        Guid catchId,
+        Guid tripId,
+        Guid anglerId,
+        string species,
+        decimal? lengthCm,
+        decimal? weightKg,
+        string? spotName,
+        DateTimeOffset loggedAt)
+        => Wrap("catch-logged", new { catchId, tripId, anglerId, species, lengthCm, weightKg, spotName, loggedAt });
+
     extension(HttpClient client)
     {
         /// <summary>Delivers a <c>trip-started</c> event to Feed's subscription and checks it was accepted.</summary>
@@ -34,6 +45,14 @@ public static class CloudEvents
         {
             var content = TripStarted(tripId, anglerId, spotName, startedAt);
             var response = await client.PostAsync("/subscriptions/trip-started", content, TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+        }
+
+        /// <summary>Delivers a <c>catch-logged</c> event to Feed's subscription and checks it was accepted.</summary>
+        public async Task DeliverCatchLoggedAsync(Guid catchId, Guid tripId, Guid anglerId, string species, DateTimeOffset loggedAt)
+        {
+            var content = CatchLogged(catchId, tripId, anglerId, species, null, null, null, loggedAt);
+            var response = await client.PostAsync("/subscriptions/catch-logged", content, TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
         }
     }

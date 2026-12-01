@@ -19,7 +19,7 @@ public class GetTripQueryHandler : IQueryHandler<GetTripQuery, TripResponse>
         var trip = await _db.Trips
             .AsNoTracking()
             .Where(t => t.Id == query.Id)
-            .Select(t => new TripResponse(t.Id, t.AnglerId, t.SpotName, t.StartedAt, t.FinishedAt))
+            .Select(t => new TripResponse(t.Id, t.AnglerId, t.SpotName, t.StartedAt, t.FinishedAt, t.CountedCatches.Count()))
             .SingleOrDefaultAsync();
 
         return trip ?? throw new KeyNotFoundException($"Trip {query.Id} was not found.");

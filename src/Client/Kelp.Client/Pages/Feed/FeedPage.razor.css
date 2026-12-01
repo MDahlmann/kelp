@@ -18,3 +18,8 @@
 .text {
     margin: 0 0 2px;
 }
+
+.details {
+    margin: 0 0 2px;
+    font-size: 14px;
+}
