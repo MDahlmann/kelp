@@ -22,7 +22,9 @@ public partial class LogCatchPanel
 
     [Parameter, EditorRequired] public Guid TripId { get; set; }
 
-    /// <summary>The Trip's Spot name, used as the Catch's when the Angler leaves the field blank.</summary>
+    /// <summary>
+    /// The Trip's Spot name, shown as the Spot name field's placeholder only. A blank field logs the Catch without one.
+    /// </summary>
     [Parameter] public string? TripSpotName { get; set; }
 
     /// <summary>Raised when the panel closes, whether or not a Catch was logged.</summary>
@@ -63,8 +65,7 @@ public partial class LogCatchPanel
                 _model.Species!,
                 _model.LengthCm,
                 _model.WeightKg,
-                // The field shows the Trip's Spot name as its placeholder, so leaving it blank means "still there".
-                string.IsNullOrWhiteSpace(_model.SpotName) ? TripSpotName : _model.SpotName,
+                _model.SpotName,
                 _model.Note,
                 location is null ? null : new LocationRequest(location.Latitude, location.Longitude)));
         }
