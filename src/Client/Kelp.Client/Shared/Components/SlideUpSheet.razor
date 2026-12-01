@@ -1,0 +1,26 @@
+<div class="sheet-layer">
+    <div class="backdrop" @onclick="HandleCloseAsync"></div>
+
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="@_titleId">
+        <div class="sheet-header">
+            <h3 id="@_titleId">@Title</h3>
+            <button type="button" class="close" aria-label="Close" @onclick="HandleCloseAsync">✕</button>
+        </div>
+
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    // Unique per sheet, so aria-labelledby never points at another sheet's title.
+    private readonly string _titleId = $"sheet-title-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Raised by the close button and by a tap on the backdrop.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private async Task HandleCloseAsync() => await OnClose.InvokeAsync();
+}

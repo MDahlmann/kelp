@@ -19,6 +19,7 @@ public class Program
 
         builder.Services.AddClientServices(await LoadAnglerDirectoryAsync(gatewayOrigin));
         builder.Services.AddGatewayApi<ITripsApi>(gatewayOrigin);
+        builder.Services.AddGatewayApi<ICatchesApi>(gatewayOrigin);
         builder.Services.AddGatewayApi<IFeedApi>(gatewayOrigin);
 
         var host = builder.Build();

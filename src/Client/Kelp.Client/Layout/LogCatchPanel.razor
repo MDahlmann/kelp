@@ -1,0 +1,58 @@
+<SlideUpSheet Title="Log Catch" OnClose="HandleCloseAsync">
+    @if (_species is null && !_speciesFailed)
+    {
+        <p class="muted">Loading the Species…</p>
+    }
+    else if (_speciesFailed)
+    {
+        <p class="error" role="alert">The Species list couldn't be loaded.</p>
+        <button type="button" class="btn secondary" @onclick="LoadSpeciesAsync">Try again</button>
+    }
+    else
+    {
+        <EditForm Model="_model" OnValidSubmit="HandleSubmitAsync">
+            <DataAnnotationsValidator />
+
+            <label for="species">Species</label>
+            <InputSelect id="species" @bind-Value="_model.Species">
+                <option value="">Choose a Species…</option>
+                @foreach (var species in _species!)
+                {
+                    <option value="@species.Code">@species.DisplayName</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => _model.Species" />
+
+            <div class="row">
+                <div>
+                    <label for="length">Length, cm (optional)</label>
+                    <InputNumber id="length" @bind-Value="_model.LengthCm" step="any" min="0" inputmode="decimal" />
+                    <ValidationMessage For="() => _model.LengthCm" />
+                </div>
+                <div>
+                    <label for="weight">Weight, kg (optional)</label>
+                    <InputNumber id="weight" @bind-Value="_model.WeightKg" step="any" min="0" inputmode="decimal" />
+                    <ValidationMessage For="() => _model.WeightKg" />
+                </div>
+            </div>
+
+            <label for="catch-spot-name">Spot name (optional)</label>
+            <InputText id="catch-spot-name" @bind-Value="_model.SpotName" maxlength="@LogCatchModel.SpotNameMaxLength"
+                       placeholder="@(TripSpotName ?? "e.g. Reed bed")" autocomplete="off" />
+            <ValidationMessage For="() => _model.SpotName" />
+
+            <label for="note">Note (optional)</label>
+            <InputTextArea id="note" @bind-Value="_model.Note" maxlength="@LogCatchModel.NoteMaxLength" rows="2" />
+            <ValidationMessage For="() => _model.Note" />
+
+            <p class="muted">Time, location and Conditions are captured automatically.</p>
+
+            @if (_errorMessage is not null)
+            {
+                <p class="error" role="alert">@_errorMessage</p>
+            }
+
+            <button type="submit" class="btn" disabled="@_isLogging">@(_isLogging ? "Logging…" : "Log Catch")</button>
+        </EditForm>
+    }
+</SlideUpSheet>

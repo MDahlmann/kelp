@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kelp.Catches.Contracts.Models.CatchModels;
 using Kelp.Feed.Contracts.Models.FeedModels;
 using Kelp.Trips.Contracts.Models.TripModels;
 
@@ -15,4 +16,9 @@ namespace Kelp.Client.RefitInterfaces;
 [JsonSerializable(typeof(StartTripRequest))]
 [JsonSerializable(typeof(List<ActiveTripResponse>))]
 [JsonSerializable(typeof(List<FeedEntryResponse>))]
+[JsonSerializable(typeof(LogCatchRequest))]
+// Trips and Catches each have their own LocationRequest (ADR 0003), so the generator needs a distinct name for each.
+[JsonSerializable(typeof(Kelp.Trips.Contracts.Models.TripModels.LocationRequest), TypeInfoPropertyName = "TripLocationRequest")]
+[JsonSerializable(typeof(Kelp.Catches.Contracts.Models.CatchModels.LocationRequest), TypeInfoPropertyName = "CatchLocationRequest")]
+[JsonSerializable(typeof(List<SpeciesResponse>))]
 public partial class GatewayJsonContext : JsonSerializerContext;
