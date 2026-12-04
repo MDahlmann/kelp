@@ -200,16 +200,152 @@ public class TripEndpointsTests : IAsyncLifetime
         });
     }
 
+    [Fact]
+    public async Task FinishTrip_Given_TheOwnersActiveTrip_Then_GetTripShowsItFinishedAtTheServersTime()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+
+        // Act
+        var response = await client.PostAsync($"/api/trips/{tripId}/finish", null, Ct);
+
+        // Assert
+        var trip = await client.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(
+                new TripResponse(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow, TripsApiFactory.ServerNow, 0),
+                trip);
+        });
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_TheOwnersActiveTrip_Then_WritesTripFinishedWithTheCatchCountToTheOutbox()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await client.DeliverCatchLoggedAsync(Guid.NewGuid(), tripId, anglerId);
+        await client.DeliverCatchLoggedAsync(Guid.NewGuid(), tripId, anglerId);
+
+        // Act
+        await FinishTripAsync(client, tripId);
+
+        // Assert
+        await using var scope = _fixture.CreateScope();
+        var rows = await _fixture.GetDbContext(scope).Set<OutboxMessage>().Where(m => m.Topic == "trip-finished").ToListAsync(Ct);
+        var row = Assert.Single(rows);
+        Assert.Multiple(() =>
+        {
+            Assert.Null(row.SentAt);
+            Assert.Equal(
+                new TripFinishedEvent(tripId, anglerId, TripsApiFactory.ServerNow, TripsApiFactory.ServerNow, 2),
+                JsonSerializer.Deserialize<TripFinishedEvent>(row.Payload, KelpJson.SerializerOptions));
+        });
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_TheOwnerFinishedTheirTrip_Then_TheyCanStartANewOne()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await FinishTripAsync(client, tripId);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/trips", new StartTripRequest("Reed bed", null), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_AnotherAnglersTrip_Then_ReturnsStatus403AndLeavesItActive()
+    {
+        // Arrange
+        var owner = _fixture.CreateClient(Guid.NewGuid());
+        var tripId = await StartTripAsync(owner, new StartTripRequest("Old mill weir", null));
+
+        // Act
+        var response = await _fixture.CreateClient(Guid.NewGuid()).PostAsync($"/api/trips/{tripId}/finish", null, Ct);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var trip = await owner.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("You can only finish your own Trip.", problem.GetProperty("detail").GetString());
+            Assert.Null(trip?.FinishedAt);
+        });
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_AFinishedTrip_Then_ReturnsStatus409AndWritesNoSecondEvent()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await FinishTripAsync(client, tripId);
+
+        // Act
+        var response = await client.PostAsync($"/api/trips/{tripId}/finish", null, Ct);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        await using var scope = _fixture.CreateScope();
+        var rows = await _fixture.GetDbContext(scope).Set<OutboxMessage>().Where(m => m.Topic == "trip-finished").ToListAsync(Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("This Trip has already been finished.", problem.GetProperty("detail").GetString());
+            Assert.Single(rows);
+        });
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_UnknownId_Then_ReturnsStatus404()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var response = await client.PostAsync($"/api/trips/{Guid.NewGuid()}/finish", null, Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetActiveTrips_Given_AFinishedTrip_Then_LeavesItOut()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await FinishTripAsync(client, tripId);
+
+        // Act
+        var activeTrips = await client.GetFromJsonAsync<List<ActiveTripResponse>>("/api/trips/active", Ct);
+
+        // Assert
+        Assert.DoesNotContain(activeTrips ?? [], t => t.TripId == tripId);
+    }
+
     [Theory]
     [InlineData("POST", "/api/trips")]
     [InlineData("GET", "/api/trips/3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01")]
     [InlineData("GET", "/api/trips/active")]
+    [InlineData("POST", "/api/trips/3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01/finish")]
     public async Task TripsEndpoint_Given_NoAnglerHeader_Then_ReturnsStatus401(string method, string url)
     {
         // Arrange
         var client = _fixture.CreateClient(null);
         var request = new HttpRequestMessage(new HttpMethod(method), url);
-        if (method == "POST") request.Content = JsonContent.Create(new StartTripRequest(null, null));
+        if (url == "/api/trips") request.Content = JsonContent.Create(new StartTripRequest(null, null));
 
         // Act
         var response = await client.SendAsync(request, Ct);
@@ -223,5 +359,11 @@ public class TripEndpointsTests : IAsyncLifetime
         var response = await client.PostAsJsonAsync("/api/trips", request, Ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<Guid>(Ct);
+    }
+
+    private static async Task FinishTripAsync(HttpClient client, Guid tripId)
+    {
+        var response = await client.PostAsync($"/api/trips/{tripId}/finish", null, Ct);
+        response.EnsureSuccessStatusCode();
     }
 }

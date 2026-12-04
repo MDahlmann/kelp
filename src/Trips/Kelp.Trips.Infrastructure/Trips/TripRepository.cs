@@ -10,6 +10,7 @@ namespace Kelp.Trips.Infrastructure.Trips;
 public class TripRepository : ITripRepository
 {
     private const string TripStartedTopic = "trip-started";
+    private const string TripFinishedTopic = "trip-finished";
 
     private readonly TripsDbContext _db;
 
@@ -29,6 +30,9 @@ public class TripRepository : ITripRepository
 
     public void AddToOutbox(TripStartedEvent tripStarted)
         => _db.AddToOutbox(TripStartedTopic, tripStarted);
+
+    public void AddToOutbox(TripFinishedEvent tripFinished)
+        => _db.AddToOutbox(TripFinishedTopic, tripFinished);
 
     public async Task SaveChangesAsync()
     {

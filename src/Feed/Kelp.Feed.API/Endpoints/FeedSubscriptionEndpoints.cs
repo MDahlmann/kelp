@@ -10,6 +10,7 @@ public static class FeedSubscriptionEndpoints
     private const string PubSubName = "pubsub";
     private const string TripStartedTopic = "trip-started";
     private const string CatchLoggedTopic = "catch-logged";
+    private const string TripFinishedTopic = "trip-finished";
 
     extension(WebApplication app)
     {
@@ -40,6 +41,19 @@ public static class FeedSubscriptionEndpoints
                 return Results.Ok(new { status = "SUCCESS" });
             })
             .WithTopic(PubSubName, CatchLoggedTopic);
+
+            app.MapPost("/subscriptions/trip-finished", async (TripFinishedEvent tripFinished, ICommandDispatcher dispatcher) =>
+            {
+                var command = new RecordTripFinishedCommand(
+                    tripFinished.TripId,
+                    tripFinished.AnglerId,
+                    tripFinished.StartedAt,
+                    tripFinished.FinishedAt,
+                    tripFinished.CatchCount);
+                await dispatcher.DispatchAsync(command);
+                return Results.Ok(new { status = "SUCCESS" });
+            })
+            .WithTopic(PubSubName, TripFinishedTopic);
         }
     }
 }

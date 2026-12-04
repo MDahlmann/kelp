@@ -12,6 +12,7 @@ public static class DependencyInjection
         {
             collection.AddScoped<ICommandHandler<LogCatchCommand, Guid>, LogCatchCommandHandler>();
             collection.AddScoped<ICommandHandler<RecordTripStartedCommand>, RecordTripStartedCommandHandler>();
+            collection.AddScoped<ICommandHandler<RecordTripFinishedCommand>, RecordTripFinishedCommandHandler>();
             return collection;
         }
     }

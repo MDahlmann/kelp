@@ -14,6 +14,11 @@
     </div>
 }
 
+@if (_finishNotice is not null)
+{
+    <p class="notice" role="status">@_finishNotice</p>
+}
+
 @if (Detail is not { } detail)
 {
     @if (_isLoading)
@@ -41,7 +46,10 @@ else
         </dd>
     </dl>
 
-    @* The Finish Trip button lands here with the Finish Trip slice, shown only when detail.IsActiveTrip. *@
+    @if (detail.IsActiveTrip)
+    {
+        <button type="button" class="btn finish" @onclick="HandleOpenFinishConfirm">🏁 Finish Trip</button>
+    }
 
     <h2>Catches</h2>
 
@@ -77,4 +85,21 @@ else
             }
         </ul>
     }
+}
+
+@if (_isConfirmingFinish)
+{
+    <SlideUpSheet Title="Finish Trip?" OnClose="HandleCancelFinish">
+        <p>Your Trip ends now, and no more Catches can be logged on it.</p>
+
+        @if (_finishErrorMessage is not null)
+        {
+            <p class="error" role="alert">@_finishErrorMessage</p>
+        }
+
+        <button type="button" class="btn" disabled="@_isFinishing" @onclick="HandleConfirmFinishAsync">
+            @(_isFinishing ? "Finishing…" : "Finish Trip")
+        </button>
+        <button type="button" class="btn secondary" disabled="@_isFinishing" @onclick="HandleCancelFinish">Keep fishing</button>
+    </SlideUpSheet>
 }

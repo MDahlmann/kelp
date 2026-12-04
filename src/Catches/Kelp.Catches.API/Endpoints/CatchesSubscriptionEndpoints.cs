@@ -9,6 +9,7 @@ public static class CatchesSubscriptionEndpoints
 {
     private const string PubSubName = "pubsub";
     private const string TripStartedTopic = "trip-started";
+    private const string TripFinishedTopic = "trip-finished";
 
     extension(WebApplication app)
     {
@@ -22,6 +23,13 @@ public static class CatchesSubscriptionEndpoints
                 return Results.Ok(new { status = "SUCCESS" });
             })
             .WithTopic(PubSubName, TripStartedTopic);
+
+            app.MapPost("/subscriptions/trip-finished", async (TripFinishedEvent tripFinished, ICommandDispatcher dispatcher) =>
+            {
+                await dispatcher.DispatchAsync(new RecordTripFinishedCommand(tripFinished.TripId, tripFinished.AnglerId));
+                return Results.Ok(new { status = "SUCCESS" });
+            })
+            .WithTopic(PubSubName, TripFinishedTopic);
         }
     }
 }

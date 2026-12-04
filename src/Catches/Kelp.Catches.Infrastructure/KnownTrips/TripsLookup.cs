@@ -34,8 +34,8 @@ public class TripsLookup : ITripsLookup
             throw new TripsUnavailableException("Trips could not be reached, so the Trip could not be checked.", ex);
         }
 
-        var knownTrip = KnownTrip.Started(trip.Id, trip.AnglerId);
-        if (trip.FinishedAt != null) knownTrip.Finish();
-        return knownTrip;
+        return trip.FinishedAt == null
+            ? KnownTrip.Started(trip.Id, trip.AnglerId)
+            : KnownTrip.Finished(trip.Id, trip.AnglerId);
     }
 }

@@ -1,12 +1,14 @@
 using Kelp.Client.Anglers;
 using Kelp.Client.Catches;
+using Kelp.Client.Trips;
 using Kelp.Feed.Contracts.Models.FeedModels;
 
 namespace Kelp.Client.Feed;
 
 /// <summary>
 /// One Feed entry as the Feed screen shows it: an icon, a sentence naming the Angler, an optional line of
-/// <see cref="Details"/> (a Catch's length and weight), and when it happened. Tapping it opens the Trip it belongs to.
+/// <see cref="Details"/> (a Catch's length and weight, or a finished Trip's Catch count and duration), and when it
+/// happened. Tapping it opens the Trip it belongs to.
 /// </summary>
 public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text, string? Details, DateTimeOffset OccurredAt)
 {
@@ -15,7 +17,6 @@ public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text,
         var angler = anglers.GetDisplayName(entry.AnglerId);
         var at = entry.SpotName is { } spotName ? $" at {spotName}" : "";
 
-        // The finish slice adds the TripFinished sentence.
         var (icon, text, details) = entry.Kind switch
         {
             FeedEntryKind.TripStarted => ("🚣", $"{angler} started a Trip{at}", null),
@@ -23,9 +24,16 @@ public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text,
                 "🐟",
                 $"{angler} caught a {species.GetDisplayName(entry.Species ?? "")}{at}",
                 CatchMeasurements.Format(entry.LengthCm, entry.WeightKg)),
+            FeedEntryKind.TripFinished => ("🏁", $"{angler} finished a Trip", FinishedTripDetails(entry)),
             _ => ("🎣", $"{angler}: {entry.Kind}", (string?)null)
         };
 
         return new FeedEntryViewModel(entry.Id, entry.TripId, icon, text, details, entry.OccurredAt);
     }
+
+    // A TripFinished entry always carries all three, so a missing one is left out rather than shown wrong.
+    private static string? FinishedTripDetails(FeedEntryResponse entry)
+        => entry is { CatchCount: { } catchCount, StartedAt: { } startedAt, FinishedAt: { } finishedAt }
+            ? $"{TripText.CatchCount(catchCount)} · {TripText.Duration(finishedAt - startedAt)}"
+            : null;
 }

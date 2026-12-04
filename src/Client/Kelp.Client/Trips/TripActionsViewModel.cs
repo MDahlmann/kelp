@@ -20,16 +20,8 @@ public record TripActionsViewModel(FloatingAction FloatingAction, string? Banner
         if (activeTrip is null) return new TripActionsViewModel(FloatingAction.StartTrip, null);
 
         var at = activeTrip.SpotName is { } spotName ? $" at {spotName}" : "";
-        var catches = activeTrip.CatchCount == 1 ? "1 Catch" : $"{activeTrip.CatchCount} Catches";
-        var banner = $"Your Trip is active{at} · {FormatDuration(now - activeTrip.StartedAt)} · {catches}";
+        var banner = $"Your Trip is active{at} · {TripText.Duration(now - activeTrip.StartedAt)} · {TripText.CatchCount(activeTrip.CatchCount)}";
 
         return new TripActionsViewModel(FloatingAction.LogCatch, banner);
-    }
-
-    private static string FormatDuration(TimeSpan elapsed)
-    {
-        // The start time is the server's, so a browser clock that runs behind could make it negative.
-        var minutes = Math.Max(0, (int)elapsed.TotalMinutes);
-        return minutes < 60 ? $"{minutes} min" : $"{minutes / 60}h {minutes % 60}m";
     }
 }

@@ -59,6 +59,20 @@ public class Trip
         return true;
     }
 
+    /// <summary>
+    /// Finishes the Trip at <paramref name="finishedAt"/>, which comes from the server clock. Returns <c>false</c>, and
+    /// changes nothing, if it was already finished.
+    /// </summary>
+    public bool Finish(DateTimeOffset finishedAt)
+    {
+        if (!IsActive) return false;
+        if (finishedAt < StartedAt)
+            throw new DomainException("A Trip can't finish before it started.", nameof(finishedAt));
+
+        FinishedAt = finishedAt;
+        return true;
+    }
+
     private static string? NormalizeSpotName(string? spotName)
     {
         if (string.IsNullOrWhiteSpace(spotName)) return null;
