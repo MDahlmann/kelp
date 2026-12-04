@@ -21,4 +21,5 @@ namespace Kelp.Client.RefitInterfaces;
 [JsonSerializable(typeof(Kelp.Trips.Contracts.Models.TripModels.LocationRequest), TypeInfoPropertyName = "TripLocationRequest")]
 [JsonSerializable(typeof(Kelp.Catches.Contracts.Models.CatchModels.LocationRequest), TypeInfoPropertyName = "CatchLocationRequest")]
 [JsonSerializable(typeof(List<SpeciesResponse>))]
+[JsonSerializable(typeof(TripDetailResponse))]
 public partial class GatewayJsonContext : JsonSerializerContext;

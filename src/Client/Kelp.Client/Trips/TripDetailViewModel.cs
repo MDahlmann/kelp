@@ -1,0 +1,47 @@
+using Kelp.Client.Anglers;
+using Kelp.Client.Catches;
+using Kelp.Client.RefitInterfaces;
+
+namespace Kelp.Client.Trips;
+
+/// <summary>One Catch as Trip Detail lists it. <see cref="Details"/> is its length and weight, if it has either.</summary>
+public record TripCatchViewModel(Guid Id, string Species, string? Details, string? SpotName, string? Note, DateTimeOffset LoggedAt);
+
+/// <summary>
+/// Trip Detail as the screen shows it. The selected Angler's own active Trip is the Active Trip screen
+/// (<see cref="IsActiveTrip"/>); every other Trip, another Angler's above all, is only looked at.
+/// </summary>
+public record TripDetailViewModel(
+    string Title,
+    bool IsActiveTrip,
+    string SpotName,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? FinishedAt,
+    bool CatchesUnavailable,
+    IReadOnlyList<TripCatchViewModel> Catches)
+{
+    public const string NoSpotName = "No Spot name";
+
+    public static TripDetailViewModel From(TripDetailResponse detail, Guid? selectedAnglerId, AnglerDirectory anglers, SpeciesDirectory species)
+    {
+        var trip = detail.Trip;
+        var isOwn = trip.AnglerId == selectedAnglerId;
+        var isActiveTrip = isOwn && trip.FinishedAt is null;
+        var title = isActiveTrip ? "Active Trip"
+            : isOwn ? "Your Trip"
+            : $"{anglers.GetDisplayName(trip.AnglerId)}'s Trip";
+
+        var catches = detail.Catches
+            .Select(c => new TripCatchViewModel(
+                c.Id,
+                species.GetDisplayName(c.Species),
+                CatchMeasurements.Format(c.LengthCm, c.WeightKg),
+                c.SpotName,
+                c.Note,
+                c.LoggedAt))
+            .ToList();
+
+        return new TripDetailViewModel(title, isActiveTrip, trip.SpotName ?? NoSpotName, trip.StartedAt, trip.FinishedAt,
+            detail.CatchesUnavailable, catches);
+    }
+}
