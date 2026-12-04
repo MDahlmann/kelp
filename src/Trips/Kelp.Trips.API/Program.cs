@@ -22,6 +22,7 @@ public class Program
             .AddCurrentAngler()
             .AddKelpProblemDetails(map => map
                 .Add<DomainException>(StatusCodes.Status400BadRequest)
+                .Add<ForbiddenException>(StatusCodes.Status403Forbidden)
                 .Add<ConflictException>(StatusCodes.Status409Conflict))
             .AddApplicationServices()
             .AddInfrastructureServices(builder.Configuration)

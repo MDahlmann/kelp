@@ -10,6 +10,7 @@ public static class DependencyInjection
         public IServiceCollection AddApplicationServices()
         {
             collection.AddScoped<ICommandHandler<StartTripCommand, Guid>, StartTripCommandHandler>();
+            collection.AddScoped<ICommandHandler<FinishTripCommand>, FinishTripCommandHandler>();
             collection.AddScoped<ICommandHandler<CountCatchCommand>, CountCatchCommandHandler>();
             return collection;
         }

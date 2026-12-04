@@ -105,6 +105,89 @@ public class CatchesSubscriptionEndpointsTests : IAsyncLifetime
         Assert.Equal(AnglerId, knownTrip?.AnglerId);
     }
 
+    [Fact]
+    public async Task TripFinished_Given_AnActiveKnownTrip_Then_AnswersSuccessAndLoggingACatchReturnsStatus409()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId), Ct);
+
+        // Assert
+        var logged = await _fixture.CreateClient(AnglerId)
+            .PostAsJsonAsync("/api/catches", new LogCatchRequest(TripId, "Pike", null, null, null, null, null), Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, logged.StatusCode);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripFinished_Given_TheSameEventDeliveredTwice_Then_AnswersSuccessAndKeepsOneFinishedKnownTrip()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId);
+        await client.DeliverTripFinishedAsync(TripId, AnglerId);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId), Ct);
+
+        // Assert
+        await using var scope = _fixture.CreateScope();
+        var knownTrip = Assert.Single(_fixture.GetDbContext(scope).KnownTrips);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.False(knownTrip.IsActive);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripFinished_Given_NoTripStartedYet_Then_StoresTheTripAsFinished()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+
+        // Act
+        await client.DeliverTripFinishedAsync(TripId, AnglerId);
+
+        // Assert
+        await using var scope = _fixture.CreateScope();
+        var knownTrip = await scope.ServiceProvider.GetRequiredService<IKnownTripRepository>().GetKnownTripAsync(TripId);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(AnglerId, knownTrip?.AnglerId);
+            Assert.False(knownTrip?.IsActive);
+        });
+    }
+
+    [Fact]
+    public async Task TripStarted_Given_ItArrivesAfterTripFinished_Then_TheTripStaysFinishedAndLoggingACatchReturnsStatus409()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripFinishedAsync(TripId, AnglerId);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-started", CloudEvents.TripStarted(TripId, AnglerId), Ct);
+
+        // Assert
+        var logged = await _fixture.CreateClient(AnglerId)
+            .PostAsJsonAsync("/api/catches", new LogCatchRequest(TripId, "Pike", null, null, null, null, null), Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, logged.StatusCode);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
     private static async Task<string?> ReadStatusAsync(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("status").GetString();
 }

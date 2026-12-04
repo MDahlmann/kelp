@@ -79,6 +79,42 @@ public class TripsApiTests
             activeTrips);
     }
 
+    [Fact]
+    public async Task FinishTripAsync_Given_ATripId_Then_PostsToThatTripsFinishRouteWithNoBody()
+    {
+        // Arrange
+        _network.ResponseStatus = HttpStatusCode.NoContent;
+        var api = BuildApi();
+
+        // Act
+        await api.FinishTripAsync(Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpMethod.Post, _network.LastRequest?.Method);
+            Assert.Equal("https://kelp.test/api/trips/34f83610-0c59-4108-92cd-78aa368c9f9f/finish", _network.LastRequest?.RequestUri?.ToString());
+            Assert.Null(_network.LastRequestBody);
+        });
+    }
+
+    [Fact]
+    public async Task FinishTripAsync_Given_Status409WithProblemDetails_Then_ThrowsWithTheServersMessage()
+    {
+        // Arrange
+        _network.ResponseStatus = HttpStatusCode.Conflict;
+        _network.ResponseContentType = "application/problem+json";
+        _network.ResponseJson = """
+            {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,"detail":"This Trip has already been finished."}
+            """;
+        var api = BuildApi();
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ValidationApiException>(() =>
+            api.FinishTripAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
+        Assert.Equal("This Trip has already been finished.", exception.Content?.Detail);
+    }
+
     private ITripsApi BuildApi()
     {
         var services = new ServiceCollection();

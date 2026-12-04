@@ -14,13 +14,14 @@ public class FeedEntryViewModelTests
     private static readonly AnglerDirectory Directory = new([new AnglerViewModel(Jonas, "Jonas")]);
     private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
     private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
+    private static readonly DateTimeOffset FinishedAt = new(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
     private static readonly SpeciesDirectory Species = new([new SpeciesResponse("Pike", "Pike"), new SpeciesResponse("RainbowTrout", "Rainbow trout")]);
 
     [Fact]
     public void From_Given_TripStartedAtASpot_Then_SaysWhoStartedATripWhere()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
@@ -33,7 +34,7 @@ public class FeedEntryViewModelTests
     public void From_Given_TripStartedWithoutSpotName_Then_SaysWhoStartedATrip()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
@@ -46,7 +47,7 @@ public class FeedEntryViewModelTests
     public void From_Given_AnAnglerMissingFromTheList_Then_NamesThemUnknown()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Guid.NewGuid(), StartedAt, TripId, null, null, null, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Guid.NewGuid(), StartedAt, TripId, null, null, null, null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
@@ -59,7 +60,7 @@ public class FeedEntryViewModelTests
     public void From_Given_AnEntry_Then_KeepsWhenItOccurred()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
@@ -72,7 +73,7 @@ public class FeedEntryViewModelTests
     public void From_Given_TripStarted_Then_HasNoDetailsAndTheBoatIcon()
     {
         // Arrange
-        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null);
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, null, null, null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
@@ -147,6 +148,54 @@ public class FeedEntryViewModelTests
         Assert.Equal("Jonas caught a Rainbow trout", viewModel.Text);
     }
 
+    [Fact]
+    public void From_Given_TripFinished_Then_SaysWhoFinishedATripWithTheCatchCountAndDuration()
+    {
+        // Arrange
+        var entry = TripFinished(3, StartedAt, FinishedAt);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("Jonas finished a Trip", viewModel.Text);
+            Assert.Equal("3 Catches · 4h 34m", viewModel.Details);
+            Assert.Equal("🏁", viewModel.Icon);
+            Assert.Equal(FinishedAt, viewModel.OccurredAt);
+        });
+    }
+
+    [Fact]
+    public void From_Given_TripFinishedWithOneCatchWithinTheHour_Then_DetailsSayCatchInTheSingularAndMinutes()
+    {
+        // Arrange
+        var entry = TripFinished(1, StartedAt, StartedAt.AddMinutes(42));
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("1 Catch · 42 min", viewModel.Details);
+    }
+
+    [Fact]
+    public void From_Given_TripFinishedWithNoCatches_Then_DetailsSayNoCatches()
+    {
+        // Arrange
+        var entry = TripFinished(0, StartedAt, StartedAt.AddHours(2));
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("0 Catches · 2h 0m", viewModel.Details);
+    }
+
+    private static FeedEntryResponse TripFinished(int catchCount, DateTimeOffset startedAt, DateTimeOffset finishedAt)
+        => new(Guid.NewGuid(), FeedEntryKind.TripFinished, Jonas, finishedAt, TripId, null, null, null, null, null, startedAt, finishedAt, catchCount);
+
     private static FeedEntryResponse CatchLogged(string species, decimal? lengthCm, decimal? weightKg, string? spotName)
-        => new(Guid.NewGuid(), FeedEntryKind.CatchLogged, Jonas, LoggedAt, TripId, CatchId, spotName, species, lengthCm, weightKg);
+        => new(Guid.NewGuid(), FeedEntryKind.CatchLogged, Jonas, LoggedAt, TripId, CatchId, spotName, species, lengthCm, weightKg, null, null, null);
 }

@@ -173,4 +173,66 @@ public class TripTests
         var exception = Assert.Throws<DomainException>(() => trip.CountCatch(Guid.Empty));
         Assert.Equal("catchId", exception.ParamName);
     }
+
+    [Fact]
+    public void Finish_Given_AnActiveTrip_Then_IsFinishedAtTheGivenTime()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+        var finishedAt = new DateTimeOffset(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
+
+        // Act
+        var finished = trip.Finish(finishedAt);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.True(finished);
+            Assert.Equal(finishedAt, trip.FinishedAt);
+            Assert.False(trip.IsActive);
+        });
+    }
+
+    [Fact]
+    public void Finish_Given_AFinishedTrip_Then_ReturnsFalseAndKeepsTheFirstFinishTime()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+        var firstFinish = new DateTimeOffset(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
+        trip.Finish(firstFinish);
+
+        // Act
+        var finished = trip.Finish(firstFinish.AddMinutes(10));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.False(finished);
+            Assert.Equal(firstFinish, trip.FinishedAt);
+        });
+    }
+
+    [Fact]
+    public void Finish_Given_ATimeBeforeTheStart_Then_ThrowDomainException()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => trip.Finish(StartedAt.AddSeconds(-1)));
+        Assert.Equal("finishedAt", exception.ParamName);
+    }
+
+    [Fact]
+    public void Finish_Given_TheStartTime_Then_FinishesTheTrip()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Act
+        var finished = trip.Finish(StartedAt);
+
+        // Assert
+        Assert.True(finished);
+    }
 }

@@ -19,9 +19,13 @@ public interface ITripRepository
     /// <summary>Queues <c>trip-started</c> for the outbox. Nothing is written until <see cref="SaveChangesAsync"/>.</summary>
     void AddToOutbox(TripStartedEvent tripStarted);
 
+    /// <summary>Queues <c>trip-finished</c> for the outbox. Nothing is written until <see cref="SaveChangesAsync"/>.</summary>
+    void AddToOutbox(TripFinishedEvent tripFinished);
+
     /// <summary>
     /// Commits the changes and queued events together. Throws <see cref="ConflictException"/> if the database
-    /// refuses a second active Trip for the same Angler. A Catch that a redelivered event counted in the instant after
+    /// refuses a second active Trip for the same Angler, or a finish of a Trip that another request finished in the
+    /// instant after the handler's check. A Catch that a redelivered event counted in the instant after
     /// the handler's check is refused by the database and silently dropped, so a duplicate is a no-op.
     /// </summary>
     Task SaveChangesAsync();

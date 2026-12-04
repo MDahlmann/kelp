@@ -10,6 +10,7 @@ public class FeedEntryTests
     private static readonly DateTimeOffset StartedAt = new(2026, 6, 14, 5, 12, 33, TimeSpan.Zero);
     private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
     private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
+    private static readonly DateTimeOffset FinishedAt = new(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
 
     [Fact]
     public void TripStarted_Given_ValidData_Then_CreatesATripStartedEntryThatOccurredWhenTheTripStarted()
@@ -143,6 +144,92 @@ public class FeedEntryTests
     {
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() => FeedEntry.CatchLogged(CatchId, Guid.Empty, AnglerId, "Pike", null, null, null, LoggedAt));
+        Assert.Equal("tripId", exception.ParamName);
+    }
+
+    [Fact]
+    public void TripFinished_Given_ValidData_Then_CreatesATripFinishedEntryThatOccurredWhenTheTripFinished()
+    {
+        // Act
+        var entry = FeedEntry.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.NotEqual(Guid.Empty, entry.Id);
+            Assert.Equal(FeedEntryKind.TripFinished, entry.Kind);
+            Assert.Equal(AnglerId, entry.AnglerId);
+            Assert.Equal(FinishedAt, entry.OccurredAt);
+            Assert.Equal(TripId, entry.TripId);
+            Assert.Equal(StartedAt, entry.StartedAt);
+            Assert.Equal(FinishedAt, entry.FinishedAt);
+            Assert.Equal(3, entry.CatchCount);
+        });
+    }
+
+    [Fact]
+    public void TripFinished_Given_ValidData_Then_HasNoCatchOrSpotFields()
+    {
+        // Act
+        var entry = FeedEntry.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Null(entry.CatchId);
+            Assert.Null(entry.SpotName);
+            Assert.Null(entry.Species);
+            Assert.Null(entry.LengthCm);
+            Assert.Null(entry.WeightKg);
+        });
+    }
+
+    [Fact]
+    public void TripStarted_Given_ValidData_Then_HasNoTripFinishedFields()
+    {
+        // Act
+        var entry = FeedEntry.TripStarted(TripId, AnglerId, "Old mill weir", StartedAt);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Null(entry.StartedAt);
+            Assert.Null(entry.FinishedAt);
+            Assert.Null(entry.CatchCount);
+        });
+    }
+
+    [Fact]
+    public void TripFinished_Given_NoCatches_Then_HasACatchCountOfZero()
+    {
+        // Act
+        var entry = FeedEntry.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 0);
+
+        // Assert
+        Assert.Equal(0, entry.CatchCount);
+    }
+
+    [Fact]
+    public void TripFinished_Given_ANegativeCatchCount_Then_ThrowDomainException()
+    {
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => FeedEntry.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, -1));
+        Assert.Equal("catchCount", exception.ParamName);
+    }
+
+    [Fact]
+    public void TripFinished_Given_FinishedBeforeItStarted_Then_ThrowDomainException()
+    {
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => FeedEntry.TripFinished(TripId, AnglerId, FinishedAt, StartedAt, 3));
+        Assert.Equal("finishedAt", exception.ParamName);
+    }
+
+    [Fact]
+    public void TripFinished_Given_EmptyTripId_Then_ThrowDomainException()
+    {
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => FeedEntry.TripFinished(Guid.Empty, AnglerId, StartedAt, FinishedAt, 3));
         Assert.Equal("tripId", exception.ParamName);
     }
 }

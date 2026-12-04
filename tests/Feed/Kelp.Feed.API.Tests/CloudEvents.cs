@@ -38,6 +38,9 @@ public static class CloudEvents
         DateTimeOffset loggedAt)
         => Wrap("catch-logged", new { catchId, tripId, anglerId, species, lengthCm, weightKg, spotName, loggedAt });
 
+    public static StringContent TripFinished(Guid tripId, Guid anglerId, DateTimeOffset startedAt, DateTimeOffset finishedAt, int catchCount)
+        => Wrap("trip-finished", new { tripId, anglerId, startedAt, finishedAt, catchCount });
+
     extension(HttpClient client)
     {
         /// <summary>Delivers a <c>trip-started</c> event to Feed's subscription and checks it was accepted.</summary>

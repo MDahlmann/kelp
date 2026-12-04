@@ -30,8 +30,14 @@ namespace Kelp.Feed.Infrastructure.Migrations
                     b.Property<Guid>("AnglerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CatchCount")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("CatchId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -50,6 +56,9 @@ namespace Kelp.Feed.Infrastructure.Migrations
 
                     b.Property<string>("SpotName")
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");

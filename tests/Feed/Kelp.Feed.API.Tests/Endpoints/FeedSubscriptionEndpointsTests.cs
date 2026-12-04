@@ -16,6 +16,7 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
     private static readonly DateTimeOffset StartedAt = new(2026, 6, 14, 5, 12, 33, TimeSpan.Zero);
     private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
     private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
+    private static readonly DateTimeOffset FinishedAt = new(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
 
     private readonly FeedApiFixture _fixture;
 
@@ -45,7 +46,7 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(
-                new FeedEntryResponse(entry.Id, FeedEntryKind.TripStarted, AnglerId, StartedAt, TripId, null, "Old mill weir", null, null, null),
+                new FeedEntryResponse(entry.Id, FeedEntryKind.TripStarted, AnglerId, StartedAt, TripId, null, "Old mill weir", null, null, null, null, null, null),
                 entry);
         });
         Assert.Equal("SUCCESS", await ReadStatusAsync(response));
@@ -120,7 +121,7 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(
-                new FeedEntryResponse(entry.Id, FeedEntryKind.CatchLogged, AnglerId, LoggedAt, TripId, CatchId, "Reed bed", "Pike", 54.5m, 1.85m),
+                new FeedEntryResponse(entry.Id, FeedEntryKind.CatchLogged, AnglerId, LoggedAt, TripId, CatchId, "Reed bed", "Pike", 54.5m, 1.85m, null, null, null),
                 entry);
         });
         Assert.Equal("SUCCESS", await ReadStatusAsync(response));
@@ -179,6 +180,62 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         // Assert
         var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
         Assert.Equal("Pike", entry.Species);
+    }
+
+    [Fact]
+    public async Task TripFinished_Given_AFinishedTrip_Then_AnswersSuccessAndTheFeedListsItsEntryWithCountAndDuration()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3), Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(
+                new FeedEntryResponse(entry.Id, FeedEntryKind.TripFinished, AnglerId, FinishedAt, TripId, null, null, null, null, null, StartedAt, FinishedAt, 3),
+                entry);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripFinished_Given_TheSameEventDeliveredTwice_Then_AnswersSuccessAndKeepsOneEntry()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3), Ct);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3), Ct);
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Single(feed);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripFinished_Given_TheTripsStartedEntry_Then_TheFeedListsBothNewestFirst()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId, "Old mill weir", StartedAt);
+
+        // Act
+        await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 3), Ct);
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Equal([FeedEntryKind.TripFinished, FeedEntryKind.TripStarted], feed.Select(e => e.Kind));
     }
 
     private static async Task<string?> ReadStatusAsync(HttpResponseMessage response)

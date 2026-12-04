@@ -24,6 +24,9 @@ public class TripsDbContext(DbContextOptions<TripsDbContext> options) : DbContex
             e.HasKey(t => t.Id);
             e.Property(t => t.Id).ValueGeneratedNever();
             e.Property(t => t.SpotName).HasMaxLength(Trip.SpotNameMaxLength);
+            // A finish updates the row only while it is still unfinished, so of two finishes that race past the
+            // handler's check, the second one fails instead of overwriting the first FinishedAt.
+            e.Property(t => t.FinishedAt).IsConcurrencyToken();
             e.OwnsOne(t => t.StartLocation, location =>
             {
                 location.Property(l => l.Latitude).HasColumnName("StartLatitude");
