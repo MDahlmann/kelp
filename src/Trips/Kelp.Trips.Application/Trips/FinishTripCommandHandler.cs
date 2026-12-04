@@ -21,7 +21,7 @@ public class FinishTripCommandHandler : ICommandHandler<FinishTripCommand>
 
         var finishedAt = _timeProvider.GetUtcNowToTheMicrosecond();
         if (!trip.Finish(finishedAt))
-            throw new ConflictException("This Trip has already been finished.");
+            throw new ConflictException(FinishTripMessages.AlreadyFinished);
 
         _tripRepository.AddToOutbox(new TripFinishedEvent(trip.Id, trip.AnglerId, trip.StartedAt, finishedAt, trip.CatchCount));
         await _tripRepository.SaveChangesAsync();

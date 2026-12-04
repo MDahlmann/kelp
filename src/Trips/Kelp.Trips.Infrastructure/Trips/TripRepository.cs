@@ -48,6 +48,11 @@ public class TripRepository : ITripRepository
         {
             throw new ConflictException(StartTripMessages.AlreadyActive);
         }
+        // FinishedAt is the only concurrency token, so this is always a second finish of the same Trip.
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(FinishTripMessages.AlreadyFinished);
+        }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
         {
             SqlState: PostgresErrorCodes.UniqueViolation,

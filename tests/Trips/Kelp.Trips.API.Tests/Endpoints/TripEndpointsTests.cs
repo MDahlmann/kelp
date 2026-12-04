@@ -308,6 +308,60 @@ public class TripEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SaveChanges_Given_ASecondFinishRacedPastTheCheck_Then_ThrowConflictExceptionAndWritesNoSecondEvent()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var tripId = await StartTripAsync(_fixture.CreateClient(anglerId), new StartTripRequest("Old mill weir", null));
+        await using var firstScope = _fixture.CreateScope();
+        await using var racingScope = _fixture.CreateScope();
+        var first = firstScope.ServiceProvider.GetRequiredService<ITripRepository>();
+        var racing = racingScope.ServiceProvider.GetRequiredService<ITripRepository>();
+        var firstTrip = await first.GetByIdAsync(tripId);
+        var racingTrip = await racing.GetByIdAsync(tripId);
+        Assert.NotNull(firstTrip);
+        Assert.NotNull(racingTrip);
+        firstTrip.Finish(TripsApiFactory.ServerNow);
+        first.AddToOutbox(new TripFinishedEvent(tripId, anglerId, TripsApiFactory.ServerNow, TripsApiFactory.ServerNow, 0));
+        await first.SaveChangesAsync();
+        racingTrip.Finish(TripsApiFactory.ServerNow.AddSeconds(1));
+        racing.AddToOutbox(new TripFinishedEvent(tripId, anglerId, TripsApiFactory.ServerNow, TripsApiFactory.ServerNow.AddSeconds(1), 0));
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ConflictException>(racing.SaveChangesAsync);
+        await using var readScope = _fixture.CreateScope();
+        var rows = await _fixture.GetDbContext(readScope).Set<OutboxMessage>().Where(m => m.Topic == "trip-finished").ToListAsync(Ct);
+        var trip = await _fixture.CreateClient(anglerId).GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("This Trip has already been finished.", exception.Message);
+            Assert.Single(rows);
+            Assert.Equal(TripsApiFactory.ServerNow, trip?.FinishedAt);
+        });
+    }
+
+    [Fact]
+    public async Task FinishTrip_Given_ACatchLoggedArrivesAfterTheFinish_Then_StillCountsIt()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await FinishTripAsync(client, tripId);
+
+        // Act
+        await client.DeliverCatchLoggedAsync(Guid.NewGuid(), tripId, anglerId);
+
+        // Assert
+        var trip = await client.GetFromJsonAsync<TripResponse>($"/api/trips/{tripId}", Ct);
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(1, trip?.CatchCount);
+            Assert.Equal(TripsApiFactory.ServerNow, trip?.FinishedAt);
+        });
+    }
+
+    [Fact]
     public async Task FinishTrip_Given_UnknownId_Then_ReturnsStatus404()
     {
         // Arrange
