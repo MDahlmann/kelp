@@ -24,6 +24,7 @@ public static class DependencyInjection
             collection.AddScoped<ITripRepository, TripRepository>();
             collection.AddScoped<IQueryHandler<GetTripQuery, TripResponse>, GetTripQueryHandler>();
             collection.AddScoped<IQueryHandler<GetActiveTripsQuery, List<ActiveTripResponse>>, GetActiveTripsQueryHandler>();
+            collection.AddScoped<IQueryHandler<GetAnglerTripsQuery, List<TripResponse>>, GetAnglerTripsQueryHandler>();
             return collection;
         }
     }

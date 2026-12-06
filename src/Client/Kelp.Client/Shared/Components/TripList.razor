@@ -1,0 +1,34 @@
+@if (_errorMessage is not null)
+{
+    <div class="notice" role="alert">
+        @_errorMessage
+        <button type="button" @onclick="HandleRetryAsync">Try again</button>
+    </div>
+}
+
+@if (_trips is null)
+{
+    @if (_isLoading)
+    {
+        <p class="muted">Loading the Trips…</p>
+    }
+}
+else if (_trips.Count == 0)
+{
+    <p class="muted">@EmptyText</p>
+}
+else
+{
+    <ul class="trips">
+        @foreach (var trip in Trips)
+        {
+            <li @key="trip.TripId">
+                <a class="trip" href="@trip.Href">
+                    <p class="spot">@trip.SpotName</p>
+                    <p>@trip.Status · @trip.CatchCount</p>
+                    <time class="muted" datetime="@trip.StartedAt.ToString("O")">@FormatTime(trip.StartedAt)</time>
+                </a>
+            </li>
+        }
+    </ul>
+}

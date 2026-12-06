@@ -25,6 +25,12 @@ public static class TripEndpoints
                 return Results.NoContent();
             });
 
+            app.MapGet("/api/trips", async (Guid anglerId, IQueryDispatcher dispatcher) =>
+            {
+                var trips = await dispatcher.DispatchAsync<GetAnglerTripsQuery, List<TripResponse>>(new GetAnglerTripsQuery(anglerId));
+                return Results.Ok(trips);
+            });
+
             app.MapGet("/api/trips/active", async (IQueryDispatcher dispatcher) =>
             {
                 var activeTrips = await dispatcher.DispatchAsync<GetActiveTripsQuery, List<ActiveTripResponse>>(new GetActiveTripsQuery());

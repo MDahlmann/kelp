@@ -15,6 +15,7 @@ namespace Kelp.Client.RefitInterfaces;
 [JsonSerializable(typeof(Guid))]
 [JsonSerializable(typeof(StartTripRequest))]
 [JsonSerializable(typeof(List<ActiveTripResponse>))]
+[JsonSerializable(typeof(List<TripResponse>))]
 [JsonSerializable(typeof(List<FeedEntryResponse>))]
 [JsonSerializable(typeof(LogCatchRequest))]
 // Trips and Catches each have their own LocationRequest (ADR 0003), so the generator needs a distinct name for each.

@@ -1,0 +1,23 @@
+.trips {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trip {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    padding: 10px 4px;
+    border-bottom: 1px solid #eef1f3;
+}
+
+.trip p {
+    margin: 0 0 2px;
+    font-size: 14px;
+}
+
+.trip .spot {
+    font-size: 15px;
+    font-weight: 600;
+}

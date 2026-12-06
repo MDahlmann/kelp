@@ -80,6 +80,35 @@ public class TripsApiTests
     }
 
     [Fact]
+    public async Task GetAnglerTripsAsync_Given_AnAnglerId_Then_AsksForThatAnglersTripsAndReadsThem()
+    {
+        // Arrange
+        _network.ResponseJson = """
+            [{"id":"34f83610-0c59-4108-92cd-78aa368c9f9f","anglerId":"a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961","spotName":null,"startedAt":"2026-11-30T13:39:21+00:00","finishedAt":null,"catchCount":0},
+             {"id":"a6956c08-f39c-47a4-afa7-ba547e8a3657","anglerId":"a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961","spotName":"Old mill weir","startedAt":"2026-11-29T06:00:00+00:00","finishedAt":"2026-11-29T10:30:00+00:00","catchCount":3}]
+            """;
+        var api = BuildApi();
+        var anglerId = Guid.Parse("a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961");
+
+        // Act
+        var trips = await api.GetAnglerTripsAsync(anglerId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal("https://kelp.test/api/trips?anglerId=a3c1e8f0-6b2d-4e57-9f1a-0d84c2b7e961", _network.LastRequest?.RequestUri?.ToString());
+            Assert.Equal(
+                [
+                    new TripResponse(Guid.Parse("34f83610-0c59-4108-92cd-78aa368c9f9f"), anglerId, null,
+                        new DateTimeOffset(2026, 11, 30, 13, 39, 21, TimeSpan.Zero), null, 0),
+                    new TripResponse(Guid.Parse("a6956c08-f39c-47a4-afa7-ba547e8a3657"), anglerId, "Old mill weir",
+                        new DateTimeOffset(2026, 11, 29, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 29, 10, 30, 0, TimeSpan.Zero), 3),
+                ],
+                trips);
+        });
+    }
+
+    [Fact]
     public async Task FinishTripAsync_Given_ATripId_Then_PostsToThatTripsFinishRouteWithNoBody()
     {
         // Arrange

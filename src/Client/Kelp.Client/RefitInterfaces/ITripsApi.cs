@@ -16,6 +16,10 @@ public interface ITripsApi
     [Post("/api/trips/{tripId}/finish")]
     Task FinishTripAsync(Guid tripId, CancellationToken cancellationToken = default);
 
+    /// <summary>One Angler's Trips, newest first, whether they are the selected Angler or another.</summary>
+    [Get("/api/trips")]
+    Task<List<TripResponse>> GetAnglerTripsAsync([Query] Guid anglerId, CancellationToken cancellationToken = default);
+
     /// <summary>Every Angler's active Trip.</summary>
     [Get("/api/trips/active")]
     Task<List<ActiveTripResponse>> GetActiveTripsAsync(CancellationToken cancellationToken = default);
