@@ -15,6 +15,9 @@ public class Trip
     public DateTimeOffset StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>The weather where and when the Trip started, once captured. It may never arrive.</summary>
+    public Conditions? Conditions { get; private set; }
+
     private readonly List<CountedCatch> _countedCatches = [];
 
     /// <summary>The Catches logged on this Trip that Trips has heard of.</summary>
@@ -56,6 +59,18 @@ public class Trip
         if (_countedCatches.Any(c => c.CatchId == catchId)) return false;
 
         _countedCatches.Add(new CountedCatch(Id, catchId));
+        return true;
+    }
+
+    /// <summary>
+    /// Records the Conditions captured where the Trip started. Returns <c>false</c>, and changes nothing, if it already
+    /// has Conditions.
+    /// </summary>
+    public bool RecordConditions(Conditions conditions)
+    {
+        if (Conditions != null) return false;
+
+        Conditions = conditions;
         return true;
     }
 

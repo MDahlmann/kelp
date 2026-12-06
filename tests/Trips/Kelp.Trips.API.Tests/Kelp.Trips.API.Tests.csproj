@@ -18,6 +18,8 @@
     <None Include="..\..\..\contracts\events\catch-logged.json" Link="GoldenSamples\catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The golden sample the trip-finished record must serialise to exactly. -->
     <None Include="..\..\..\contracts\events\trip-finished.json" Link="GoldenSamples\trip-finished.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The golden sample the trip-conditions-captured record must serialise to exactly. -->
+    <None Include="..\..\..\contracts\events\trip-conditions-captured.json" Link="GoldenSamples\trip-conditions-captured.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

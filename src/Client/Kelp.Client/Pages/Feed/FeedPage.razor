@@ -33,6 +33,10 @@ else
                         {
                             <p class="details">@details</p>
                         }
+                        @if (entry.Conditions is { } conditions)
+                        {
+                            <p class="details">@conditions</p>
+                        }
                         <time class="muted" datetime="@entry.OccurredAt.ToString("O")">@FormatOccurredAt(entry.OccurredAt)</time>
                     </div>
                 </a>
@@ -46,4 +50,6 @@ else
             @(_isLoading ? "Loading…" : "Load older")
         </button>
     }
+
+    <p class="credit muted">@ConditionsText.Credit</p>
 }

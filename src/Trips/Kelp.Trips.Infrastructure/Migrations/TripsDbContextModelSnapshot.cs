@@ -58,6 +58,7 @@ namespace Kelp.Trips.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("FinishedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("SpotName")
@@ -79,6 +80,39 @@ namespace Kelp.Trips.Infrastructure.Migrations
 
             modelBuilder.Entity("Kelp.Trips.Domain.Trips.Trip", b =>
                 {
+                    b.OwnsOne("Kelp.Trips.Domain.Trips.Conditions", "Conditions", b1 =>
+                        {
+                            b1.Property<Guid>("TripId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("ObservedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("ConditionsObservedAt");
+
+                            b1.Property<double>("TemperatureC")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsTemperatureC");
+
+                            b1.Property<int>("WeatherCode")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWeatherCode");
+
+                            b1.Property<int>("WindDirectionDeg")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWindDirectionDeg");
+
+                            b1.Property<double>("WindSpeedMs")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsWindSpeedMs");
+
+                            b1.HasKey("TripId");
+
+                            b1.ToTable("Trips");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId");
+                        });
+
                     b.OwnsMany("Kelp.Trips.Domain.Trips.CountedCatch", "CountedCatches", b1 =>
                         {
                             b1.Property<long>("Id")
@@ -125,6 +159,8 @@ namespace Kelp.Trips.Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TripId");
                         });
+
+                    b.Navigation("Conditions");
 
                     b.Navigation("CountedCatches");
 

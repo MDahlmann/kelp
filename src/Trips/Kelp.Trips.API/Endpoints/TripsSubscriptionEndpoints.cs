@@ -9,6 +9,8 @@ public static class TripsSubscriptionEndpoints
 {
     private const string PubSubName = "pubsub";
     private const string CatchLoggedTopic = "catch-logged";
+    private const string TripStartedTopic = "trip-started";
+    private const string ConditionsDeadLetterTopic = "conditions-dead-letter";
 
     extension(WebApplication app)
     {
@@ -31,6 +33,30 @@ public static class TripsSubscriptionEndpoints
                 return Results.Ok(new { status = "SUCCESS" });
             })
             .WithTopic(PubSubName, CatchLoggedTopic);
+
+            // Trips' own trip-started, so the Conditions are captured after the start is committed rather than holding
+            // up the Angler's request.
+            app.MapPost("/subscriptions/trip-started", async (TripStartedEvent tripStarted, ICommandDispatcher dispatcher) =>
+            {
+                try
+                {
+                    await dispatcher.DispatchAsync(new CaptureTripConditionsCommand(tripStarted.TripId));
+                }
+                // Conditions still failing after the invocation retries is retried within the inbound resiliency
+                // policy's bounds, and then dead-lettered. The Trip stays without Conditions.
+                catch (ConditionsUnavailableException)
+                {
+                    return Results.Ok(new { status = "RETRY" });
+                }
+
+                return Results.Ok(new { status = "SUCCESS" });
+            })
+            .WithTopic(new TopicOptions
+            {
+                PubsubName = PubSubName,
+                Name = TripStartedTopic,
+                DeadLetterTopic = ConditionsDeadLetterTopic
+            });
         }
     }
 }

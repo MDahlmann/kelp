@@ -238,6 +238,81 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         Assert.Equal([FeedEntryKind.TripFinished, FeedEntryKind.TripStarted], feed.Select(e => e.Kind));
     }
 
+    [Fact]
+    public async Task TripConditionsCaptured_Given_TheTripStartedEntryExists_Then_AnswersSuccessAndTheFeedListsItsConditions()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId, "Old mill weir", StartedAt);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-conditions-captured", CloudEvents.TripConditionsCaptured(TripId), Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(new ConditionsResponse(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)), entry.Conditions);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripConditionsCaptured_Given_TheTripHasFinished_Then_OnlyTheTripStartedEntryGetsThem()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId, "Old mill weir", StartedAt);
+        (await client.PostAsync("/subscriptions/trip-finished", CloudEvents.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 0), Ct)).EnsureSuccessStatusCode();
+
+        // Act
+        await client.PostAsync("/subscriptions/trip-conditions-captured", CloudEvents.TripConditionsCaptured(TripId), Ct);
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.NotNull(Assert.Single(feed, e => e.Kind == FeedEntryKind.TripStarted).Conditions);
+            Assert.Null(Assert.Single(feed, e => e.Kind == FeedEntryKind.TripFinished).Conditions);
+        });
+    }
+
+    [Fact]
+    public async Task TripConditionsCaptured_Given_TheSameEventDeliveredTwice_Then_AnswersSuccessAndKeepsTheConditions()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId, "Old mill weir", StartedAt);
+        (await client.PostAsync("/subscriptions/trip-conditions-captured", CloudEvents.TripConditionsCaptured(TripId), Ct)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-conditions-captured", CloudEvents.TripConditionsCaptured(TripId), Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(new ConditionsResponse(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)), entry.Conditions);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task TripConditionsCaptured_Given_TheTripStartedEntryDoesNotExistYet_Then_AnswersRetry()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/trip-conditions-captured", CloudEvents.TripConditionsCaptured(TripId), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("RETRY", await ReadStatusAsync(response));
+    }
+
     private static async Task<string?> ReadStatusAsync(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("status").GetString();
 }

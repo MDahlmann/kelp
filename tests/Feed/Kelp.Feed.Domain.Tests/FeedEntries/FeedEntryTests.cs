@@ -11,6 +11,7 @@ public class FeedEntryTests
     private static readonly Guid CatchId = Guid.Parse("8c4e2b7a-1d3f-4a5b-8e9c-0f1a2b3c4d5e");
     private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
     private static readonly DateTimeOffset FinishedAt = new(2026, 6, 14, 9, 47, 5, TimeSpan.Zero);
+    private static readonly Conditions Captured = new(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void TripStarted_Given_ValidData_Then_CreatesATripStartedEntryThatOccurredWhenTheTripStarted()
@@ -231,5 +232,42 @@ public class FeedEntryTests
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() => FeedEntry.TripFinished(Guid.Empty, AnglerId, StartedAt, FinishedAt, 3));
         Assert.Equal("tripId", exception.ParamName);
+    }
+
+    [Fact]
+    public void ApplyConditions_Given_ATripStartedEntry_Then_ItHasThem()
+    {
+        // Arrange
+        var entry = FeedEntry.TripStarted(TripId, AnglerId, "Old mill weir", StartedAt);
+
+        // Act
+        entry.ApplyConditions(Captured);
+
+        // Assert
+        Assert.Equal(Captured, entry.Conditions);
+    }
+
+    [Fact]
+    public void ApplyConditions_Given_ConditionsAlready_Then_OverwritesThem()
+    {
+        // Arrange
+        var entry = FeedEntry.TripStarted(TripId, AnglerId, "Old mill weir", StartedAt);
+        entry.ApplyConditions(new Conditions(9.0, 1.0, 90, 0, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        entry.ApplyConditions(Captured);
+
+        // Assert
+        Assert.Equal(Captured, entry.Conditions);
+    }
+
+    [Fact]
+    public void ApplyConditions_Given_ATripFinishedEntry_Then_ThrowDomainException()
+    {
+        // Arrange
+        var entry = FeedEntry.TripFinished(TripId, AnglerId, StartedAt, FinishedAt, 2);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => entry.ApplyConditions(Captured));
     }
 }

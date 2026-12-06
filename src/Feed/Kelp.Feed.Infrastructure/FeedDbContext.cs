@@ -24,6 +24,14 @@ public class FeedDbContext(DbContextOptions<FeedDbContext> options) : DbContext(
             e.Property(f => f.Id).ValueGeneratedNever();
             e.Property(f => f.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(f => f.Species).HasMaxLength(SpeciesMaxLength);
+            e.OwnsOne(f => f.Conditions, conditions =>
+            {
+                conditions.Property(c => c.TemperatureC).HasColumnName("ConditionsTemperatureC");
+                conditions.Property(c => c.WindSpeedMs).HasColumnName("ConditionsWindSpeedMs");
+                conditions.Property(c => c.WindDirectionDeg).HasColumnName("ConditionsWindDirectionDeg");
+                conditions.Property(c => c.WeatherCode).HasColumnName("ConditionsWeatherCode");
+                conditions.Property(c => c.ObservedAt).HasColumnName("ConditionsObservedAt");
+            });
 
             e.HasIndex(f => new { f.Kind, f.TripId, f.CatchId })
                 .IsUnique()

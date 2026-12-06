@@ -35,6 +35,12 @@ public class FeedEntry
     /// <summary>How many Catches a TripFinished entry's Trip had when it finished. Every other Kind has none.</summary>
     public int? CatchCount { get; private set; }
 
+    /// <summary>
+    /// The weather where a TripStarted entry's Trip started or a CatchLogged entry's Catch was logged, once captured.
+    /// They arrive after the entry, and a TripFinished entry never has any.
+    /// </summary>
+    public Conditions? Conditions { get; private set; }
+
     // Parameterless constructor for EF purposes
     private FeedEntry() { }
 
@@ -79,6 +85,18 @@ public class FeedEntry
             LengthCm = lengthCm,
             WeightKg = weightKg
         };
+    }
+
+    /// <summary>
+    /// Fills in the Conditions captured for this entry's Trip or Catch, replacing any it had, so a redelivered event
+    /// changes nothing. A TripFinished entry has no Conditions.
+    /// </summary>
+    public void ApplyConditions(Conditions conditions)
+    {
+        if (Kind == FeedEntryKind.TripFinished)
+            throw new DomainException("A TripFinished entry has no Conditions.", nameof(conditions));
+
+        Conditions = conditions;
     }
 
     /// <summary>

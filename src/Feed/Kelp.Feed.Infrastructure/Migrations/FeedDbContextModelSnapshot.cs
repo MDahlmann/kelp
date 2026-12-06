@@ -78,6 +78,44 @@ namespace Kelp.Feed.Infrastructure.Migrations
 
                     b.ToTable("FeedEntries");
                 });
+
+            modelBuilder.Entity("Kelp.Feed.Domain.FeedEntries.FeedEntry", b =>
+                {
+                    b.OwnsOne("Kelp.Feed.Domain.FeedEntries.Conditions", "Conditions", b1 =>
+                        {
+                            b1.Property<Guid>("FeedEntryId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("ObservedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("ConditionsObservedAt");
+
+                            b1.Property<double>("TemperatureC")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsTemperatureC");
+
+                            b1.Property<int>("WeatherCode")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWeatherCode");
+
+                            b1.Property<int>("WindDirectionDeg")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWindDirectionDeg");
+
+                            b1.Property<double>("WindSpeedMs")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsWindSpeedMs");
+
+                            b1.HasKey("FeedEntryId");
+
+                            b1.ToTable("FeedEntries");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FeedEntryId");
+                        });
+
+                    b.Navigation("Conditions");
+                });
 #pragma warning restore 612, 618
         }
     }

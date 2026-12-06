@@ -2,6 +2,7 @@ using Dapr;
 using Kelp.Feed.API.Events;
 using Kelp.Feed.Application;
 using Kelp.Feed.Application.FeedEntries;
+using Kelp.Feed.Domain.FeedEntries;
 
 namespace Kelp.Feed.API.Endpoints;
 
@@ -11,6 +12,8 @@ public static class FeedSubscriptionEndpoints
     private const string TripStartedTopic = "trip-started";
     private const string CatchLoggedTopic = "catch-logged";
     private const string TripFinishedTopic = "trip-finished";
+    private const string TripConditionsCapturedTopic = "trip-conditions-captured";
+    private const string ConditionsDeadLetterTopic = "conditions-dead-letter";
 
     extension(WebApplication app)
     {
@@ -54,6 +57,35 @@ public static class FeedSubscriptionEndpoints
                 return Results.Ok(new { status = "SUCCESS" });
             })
             .WithTopic(PubSubName, TripFinishedTopic);
+
+            app.MapPost("/subscriptions/trip-conditions-captured", async (TripConditionsCapturedEvent captured, ICommandDispatcher dispatcher) =>
+            {
+                var conditions = new Conditions(
+                    captured.Conditions.TemperatureC,
+                    captured.Conditions.WindSpeedMs,
+                    captured.Conditions.WindDirectionDeg,
+                    captured.Conditions.WeatherCode,
+                    captured.Conditions.ObservedAt);
+
+                try
+                {
+                    await dispatcher.DispatchAsync(new RecordTripConditionsCommand(captured.TripId, conditions));
+                }
+                // Conditions that overtook their trip-started are retried until the entry exists, within the inbound
+                // resiliency policy's bounds, and then dead-lettered.
+                catch (KeyNotFoundException)
+                {
+                    return Results.Ok(new { status = "RETRY" });
+                }
+
+                return Results.Ok(new { status = "SUCCESS" });
+            })
+            .WithTopic(new TopicOptions
+            {
+                PubsubName = PubSubName,
+                Name = TripConditionsCapturedTopic,
+                DeadLetterTopic = ConditionsDeadLetterTopic
+            });
         }
     }
 }

@@ -1,5 +1,6 @@
 using Kelp.Client.Anglers;
 using Kelp.Client.Catches;
+using Kelp.Client.Conditions;
 using Kelp.Client.RefitInterfaces;
 
 namespace Kelp.Client.Trips;
@@ -10,6 +11,7 @@ public record TripCatchViewModel(Guid Id, string Species, string? Details, strin
 /// <summary>
 /// Trip Detail as the screen shows it. The selected Angler's own active Trip is the Active Trip screen
 /// (<see cref="IsActiveTrip"/>); every other Trip, another Angler's above all, is only looked at.
+/// <see cref="Conditions"/> are the weather where it started as text, or a dash when there are none.
 /// </summary>
 public record TripDetailViewModel(
     string Title,
@@ -17,6 +19,7 @@ public record TripDetailViewModel(
     string SpotName,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
+    string Conditions,
     bool CatchesUnavailable,
     IReadOnlyList<TripCatchViewModel> Catches)
 {
@@ -40,6 +43,6 @@ public record TripDetailViewModel(
             .ToList();
 
         return new TripDetailViewModel(title, isActiveTrip, trip.SpotName ?? TripText.NoSpotName, trip.StartedAt, trip.FinishedAt,
-            detail.CatchesUnavailable, catches);
+            ConditionsText.Format(trip.Conditions), detail.CatchesUnavailable, catches);
     }
 }

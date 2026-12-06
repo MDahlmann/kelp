@@ -41,6 +41,20 @@ public static class CloudEvents
     public static StringContent TripFinished(Guid tripId, Guid anglerId, DateTimeOffset startedAt, DateTimeOffset finishedAt, int catchCount)
         => Wrap("trip-finished", new { tripId, anglerId, startedAt, finishedAt, catchCount });
 
+    public static StringContent TripConditionsCaptured(Guid tripId)
+        => Wrap("trip-conditions-captured", new
+        {
+            tripId,
+            conditions = new
+            {
+                temperatureC = 11.4,
+                windSpeedMs = 4.2,
+                windDirectionDeg = 225,
+                weatherCode = 3,
+                observedAt = new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)
+            }
+        });
+
     extension(HttpClient client)
     {
         /// <summary>Delivers a <c>trip-started</c> event to Feed's subscription and checks it was accepted.</summary>
