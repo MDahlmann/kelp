@@ -11,6 +11,9 @@ public interface IFeedEntryRepository
     /// <summary>Whether the Catch already has an entry of <paramref name="kind"/>, such as its CatchLogged entry.</summary>
     Task<bool> HasCatchEntryAsync(FeedEntryKind kind, Guid catchId);
 
+    /// <summary>The Catch's entry of <paramref name="kind"/>, such as its CatchLogged entry, or <c>null</c> if there is none yet.</summary>
+    Task<FeedEntry?> GetCatchEntryAsync(FeedEntryKind kind, Guid catchId);
+
     /// <summary>The Trip's entry of <paramref name="kind"/>, such as its TripStarted entry, or <c>null</c> if there is none yet.</summary>
     Task<FeedEntry?> GetTripEntryAsync(FeedEntryKind kind, Guid tripId);
 

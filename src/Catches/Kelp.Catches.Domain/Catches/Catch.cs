@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Kelp.Catches.Domain.Catches;
 
 /// <summary>
@@ -19,6 +21,15 @@ public class Catch
     public string? Note { get; private set; }
     public Location? Location { get; private set; }
     public DateTimeOffset LoggedAt { get; private set; }
+
+    /// <summary>The weather where and when the Catch was logged, once captured. It may never arrive.</summary>
+    public Conditions? Conditions { get; private set; }
+
+    /// <summary>
+    /// Whether Conditions should still be captured: the Catch has a location to ask about and no Conditions yet.
+    /// </summary>
+    [MemberNotNullWhen(true, nameof(Location))]
+    public bool NeedsConditions => Location != null && Conditions == null;
 
     // Parameterless constructor for EF purposes
     private Catch() { }
@@ -66,6 +77,18 @@ public class Catch
         Location? location,
         DateTimeOffset loggedAt)
         => new(tripId, anglerId, species, lengthCm, weightKg, spotName, note, location, loggedAt);
+
+    /// <summary>
+    /// Records the Conditions captured where the Catch was logged. Only a Catch that <see cref="NeedsConditions"/>
+    /// takes them: the first Conditions stand.
+    /// </summary>
+    public void RecordConditions(Conditions conditions)
+    {
+        if (!NeedsConditions)
+            throw new DomainException("Only a Catch with a location and no Conditions yet can take Conditions.", nameof(conditions));
+
+        Conditions = conditions;
+    }
 
     private static string? NormalizeText(string? text, int maxLength, string what, string paramName)
     {

@@ -13,6 +13,7 @@ public static class FeedSubscriptionEndpoints
     private const string CatchLoggedTopic = "catch-logged";
     private const string TripFinishedTopic = "trip-finished";
     private const string TripConditionsCapturedTopic = "trip-conditions-captured";
+    private const string CatchConditionsCapturedTopic = "catch-conditions-captured";
     private const string ConditionsDeadLetterTopic = "conditions-dead-letter";
 
     extension(WebApplication app)
@@ -60,16 +61,9 @@ public static class FeedSubscriptionEndpoints
 
             app.MapPost("/subscriptions/trip-conditions-captured", async (TripConditionsCapturedEvent captured, ICommandDispatcher dispatcher) =>
             {
-                var conditions = new Conditions(
-                    captured.Conditions.TemperatureC,
-                    captured.Conditions.WindSpeedMs,
-                    captured.Conditions.WindDirectionDeg,
-                    captured.Conditions.WeatherCode,
-                    captured.Conditions.ObservedAt);
-
                 try
                 {
-                    await dispatcher.DispatchAsync(new RecordTripConditionsCommand(captured.TripId, conditions));
+                    await dispatcher.DispatchAsync(new RecordTripConditionsCommand(captured.TripId, ToConditions(captured.Conditions)));
                 }
                 // Conditions that overtook their trip-started are retried until the entry exists, within the inbound
                 // resiliency policy's bounds, and then dead-lettered.
@@ -86,6 +80,31 @@ public static class FeedSubscriptionEndpoints
                 Name = TripConditionsCapturedTopic,
                 DeadLetterTopic = ConditionsDeadLetterTopic
             });
+
+            app.MapPost("/subscriptions/catch-conditions-captured", async (CatchConditionsCapturedEvent captured, ICommandDispatcher dispatcher) =>
+            {
+                try
+                {
+                    await dispatcher.DispatchAsync(new RecordCatchConditionsCommand(captured.CatchId, ToConditions(captured.Conditions)));
+                }
+                // Conditions that overtook their catch-logged are retried until the entry exists, within the inbound
+                // resiliency policy's bounds, and then dead-lettered.
+                catch (KeyNotFoundException)
+                {
+                    return Results.Ok(new { status = "RETRY" });
+                }
+
+                return Results.Ok(new { status = "SUCCESS" });
+            })
+            .WithTopic(new TopicOptions
+            {
+                PubsubName = PubSubName,
+                Name = CatchConditionsCapturedTopic,
+                DeadLetterTopic = ConditionsDeadLetterTopic
+            });
         }
     }
+
+    private static Conditions ToConditions(CapturedConditions captured)
+        => new(captured.TemperatureC, captured.WindSpeedMs, captured.WindDirectionDeg, captured.WeatherCode, captured.ObservedAt);
 }

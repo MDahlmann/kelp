@@ -1,4 +1,5 @@
 using System.Globalization;
+using CatchConditions = Kelp.Catches.Contracts.Models.CatchModels.ConditionsResponse;
 using FeedConditions = Kelp.Feed.Contracts.Models.FeedModels.ConditionsResponse;
 using TripConditions = Kelp.Trips.Contracts.Models.TripModels.ConditionsResponse;
 
@@ -61,6 +62,12 @@ public static class ConditionsText
 
     /// <summary>A Trip's Conditions as one line, or <see cref="Missing"/> when it has none.</summary>
     public static string Format(TripConditions? conditions)
+        => conditions is null
+            ? Missing
+            : Format(conditions.TemperatureC, conditions.WindSpeedMs, conditions.WindDirectionDeg, conditions.WeatherCode);
+
+    /// <summary>A Catch's Conditions as one line, or <see cref="Missing"/> when it has none.</summary>
+    public static string Format(CatchConditions? conditions)
         => conditions is null
             ? Missing
             : Format(conditions.TemperatureC, conditions.WindSpeedMs, conditions.WindDirectionDeg, conditions.WeatherCode);

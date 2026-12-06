@@ -32,6 +32,14 @@ public class CatchesDbContext(DbContextOptions<CatchesDbContext> options) : DbCo
                 location.Property(l => l.Latitude).HasColumnName("Latitude");
                 location.Property(l => l.Longitude).HasColumnName("Longitude");
             });
+            e.OwnsOne(c => c.Conditions, conditions =>
+            {
+                conditions.Property(c => c.TemperatureC).HasColumnName("ConditionsTemperatureC");
+                conditions.Property(c => c.WindSpeedMs).HasColumnName("ConditionsWindSpeedMs");
+                conditions.Property(c => c.WindDirectionDeg).HasColumnName("ConditionsWindDirectionDeg");
+                conditions.Property(c => c.WeatherCode).HasColumnName("ConditionsWeatherCode");
+                conditions.Property(c => c.ObservedAt).HasColumnName("ConditionsObservedAt");
+            });
 
             // GET /api/catches reads one Trip's Catches.
             e.HasIndex(c => c.TripId);

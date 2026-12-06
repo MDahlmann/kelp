@@ -78,6 +78,19 @@ public class ConditionsTextTests
     }
 
     [Fact]
+    public void Format_Given_CatchConditions_Then_ReadsWeatherTemperatureAndWind()
+    {
+        // Arrange
+        var conditions = new Kelp.Catches.Contracts.Models.CatchModels.ConditionsResponse(12.8, 3.6, 240, 61, ObservedAt);
+
+        // Act
+        var text = ConditionsText.Format(conditions);
+
+        // Assert
+        Assert.Equal("Slight rain · 12.8 °C · wind 3.6 m/s SW", text);
+    }
+
+    [Fact]
     public void Format_Given_NoConditions_Then_ReturnsADash()
     {
         // Act

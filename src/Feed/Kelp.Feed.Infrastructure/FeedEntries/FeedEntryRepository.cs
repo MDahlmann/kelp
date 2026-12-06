@@ -20,6 +20,9 @@ public class FeedEntryRepository : IFeedEntryRepository
     public async Task<bool> HasCatchEntryAsync(FeedEntryKind kind, Guid catchId)
         => await _db.FeedEntries.AnyAsync(f => f.Kind == kind && f.CatchId == catchId);
 
+    public async Task<FeedEntry?> GetCatchEntryAsync(FeedEntryKind kind, Guid catchId)
+        => await _db.FeedEntries.SingleOrDefaultAsync(f => f.Kind == kind && f.CatchId == catchId);
+
     public async Task<FeedEntry?> GetTripEntryAsync(FeedEntryKind kind, Guid tripId)
         => await _db.FeedEntries.SingleOrDefaultAsync(f => f.Kind == kind && f.TripId == tripId && f.CatchId == null);
 

@@ -9,8 +9,8 @@ namespace Kelp.Client.Feed;
 /// <summary>
 /// One Feed entry as the Feed screen shows it: an icon, a sentence naming the Angler, an optional line of
 /// <see cref="Details"/> (a Catch's length and weight, or a finished Trip's Catch count and duration), and when it
-/// happened. A TripStarted entry also has a line of <see cref="Conditions"/>, a dash until they are captured, which
-/// shows the next time the Feed loads. Tapping it opens the Trip it belongs to.
+/// happened. TripStarted and CatchLogged entries also have a line of <see cref="Conditions"/>, a dash until they are
+/// captured, which shows the next time the Feed loads. Tapping it opens the Trip it belongs to.
 /// </summary>
 public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text, string? Details, DateTimeOffset OccurredAt, string? Conditions)
 {
@@ -30,7 +30,9 @@ public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text,
             _ => ("🎣", $"{angler}: {entry.Kind}", (string?)null)
         };
 
-        var conditions = entry.Kind == FeedEntryKind.TripStarted ? ConditionsText.Format(entry.Conditions) : null;
+        var conditions = entry.Kind is FeedEntryKind.TripStarted or FeedEntryKind.CatchLogged
+            ? ConditionsText.Format(entry.Conditions)
+            : null;
 
         return new FeedEntryViewModel(entry.Id, entry.TripId, icon, text, details, entry.OccurredAt, conditions);
     }
