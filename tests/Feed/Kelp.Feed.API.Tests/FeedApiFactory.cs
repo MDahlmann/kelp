@@ -1,4 +1,5 @@
 using Dapr.Client;
+using Kelp.ServiceDefaults.Outbox;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -9,8 +10,8 @@ using Moq;
 namespace Kelp.Feed.API.Tests;
 
 /// <summary>
-/// Runs the Feed API without a sidecar: <c>DaprClient</c> is a mock, and events are POSTed straight to the
-/// subscription endpoints.
+/// Runs the Feed API without a sidecar: <c>DaprClient</c> is a mock, events are POSTed straight to the subscription
+/// endpoints, and the outbox publisher is off so tests assert the outbox row.
 /// </summary>
 public class FeedApiFactory : WebApplicationFactory<Program>
 {
@@ -28,6 +29,7 @@ public class FeedApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DaprClient>();
             services.AddSingleton(new Mock<DaprClient>().Object);
+            services.DisableOutboxPublisher();
         });
     }
 }

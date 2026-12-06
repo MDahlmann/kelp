@@ -20,7 +20,7 @@ public class RecordTripFinishedCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_Given_ANewlyFinishedTrip_Then_SavesATripFinishedEntry()
+    public async Task HandleAsync_Given_ANewlyFinishedTrip_Then_SavesATripFinishedEntryAndQueuesItAsFeedEntryUpserted()
     {
         // Arrange
         FeedEntry? added = null;
@@ -41,6 +41,7 @@ public class RecordTripFinishedCommandHandlerTests
             Assert.Equal(FinishedAt, added.FinishedAt);
             Assert.Equal(3, added.CatchCount);
         });
+        _repository.Verify(r => r.AddToOutbox(FeedEntryUpsertedEvent.From(added)), Times.Once);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Once);
     }
 
@@ -55,6 +56,7 @@ public class RecordTripFinishedCommandHandlerTests
 
         // Assert
         _repository.Verify(r => r.AddEntryAsync(It.IsAny<FeedEntry>()), Times.Never);
+        _repository.Verify(r => r.AddToOutbox(It.IsAny<FeedEntryUpsertedEvent>()), Times.Never);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Never);
     }
 }

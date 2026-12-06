@@ -9,4 +9,9 @@
     <ProjectReference Include="..\..\..\src\Gateway\Kelp.Gateway\Kelp.Gateway.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- A real feed-entry-upserted payload, which the relay must pass on unchanged. -->
+    <None Include="..\..\..\contracts\events\feed-entry-upserted.catch-logged.json" Link="GoldenSamples\feed-entry-upserted.catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

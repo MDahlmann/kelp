@@ -18,6 +18,7 @@ public class RecordTripFinishedCommandHandler : ICommandHandler<RecordTripFinish
         var entry = FeedEntry.TripFinished(command.TripId, command.AnglerId, command.StartedAt, command.FinishedAt, command.CatchCount);
 
         await _feedEntryRepository.AddEntryAsync(entry);
+        _feedEntryRepository.AddToOutbox(FeedEntryUpsertedEvent.From(entry));
         await _feedEntryRepository.SaveChangesAsync();
     }
 }

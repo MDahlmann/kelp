@@ -24,7 +24,7 @@ else
     <ul class="feed">
         @foreach (var entry in Entries)
         {
-            <li @key="entry.Id">
+            <li @key="entry.Id" class="@(_arrivedLive.Contains(entry.Id) ? "arrived" : null)">
                 <a class="entry" href="trips/@entry.TripId">
                     <span class="icon" aria-hidden="true">@entry.Icon</span>
                     <div>

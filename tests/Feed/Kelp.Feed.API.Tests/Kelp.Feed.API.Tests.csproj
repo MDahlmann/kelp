@@ -17,6 +17,8 @@
     <None Include="..\..\..\contracts\events\catch-logged.json" Link="GoldenSamples\catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The golden sample Feed's copy of trip-finished must read with no missing fields. -->
     <None Include="..\..\..\contracts\events\trip-finished.json" Link="GoldenSamples\trip-finished.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The golden samples Feed's feed-entry-upserted must serialise to, one per Kind. -->
+    <None Include="..\..\..\contracts\events\feed-entry-upserted.*.json" LinkBase="GoldenSamples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
