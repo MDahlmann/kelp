@@ -26,6 +26,7 @@ public class RecordCatchLoggedCommandHandler : ICommandHandler<RecordCatchLogged
             command.LoggedAt);
 
         await _feedEntryRepository.AddEntryAsync(entry);
+        _feedEntryRepository.AddToOutbox(FeedEntryUpsertedEvent.From(entry));
         await _feedEntryRepository.SaveChangesAsync();
     }
 }

@@ -1,4 +1,7 @@
+using Kelp.Gateway.Endpoints;
+using Kelp.Gateway.Feed;
 using Kelp.ServiceDefaults;
+using Microsoft.AspNetCore.Authentication;
 
 namespace Kelp.Gateway;
 
@@ -21,6 +24,13 @@ public class Program
         builder.Services.AddReverseProxy()
             .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
+        // The Feed hub signs in the Angler its access token names. The proxied routes need no sign-in: the services
+        // check X-Angler-Id themselves.
+        builder.Services.AddAuthentication(AnglerAccessTokenHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, AnglerAccessTokenHandler>(AnglerAccessTokenHandler.SchemeName, null);
+        builder.Services.AddAuthorization();
+        builder.Services.AddSignalR();
+
         var app = builder.Build();
 
         if (app.Environment.IsDevelopment())
@@ -31,7 +41,14 @@ public class Program
         // The gateway serves the Blazor client, so the browser only ever talks to this one origin (no CORS).
         app.MapStaticAssets();
 
+        app.UseCloudEvents();
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        app.MapSubscribeHandler();
         app.MapDefaultEndpoints();
+        app.MapFeedEndpoints();
+        app.MapFeedSubscriptionEndpoints();
         app.MapReverseProxy();
         app.MapFallbackToFile("index.html");
 

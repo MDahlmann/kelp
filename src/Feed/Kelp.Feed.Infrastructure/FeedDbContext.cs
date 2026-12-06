@@ -1,4 +1,5 @@
 using Kelp.Feed.Domain.FeedEntries;
+using Kelp.ServiceDefaults.Outbox;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kelp.Feed.Infrastructure;
@@ -33,5 +34,7 @@ public class FeedDbContext(DbContextOptions<FeedDbContext> options) : DbContext(
             // Keyset paging reads newest first by OccurredAt.
             e.HasIndex(f => f.OccurredAt);
         });
+
+        modelBuilder.AddOutboxMessages();
     }
 }

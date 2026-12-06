@@ -20,7 +20,7 @@ public class RecordCatchLoggedCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_Given_ANewCatch_Then_SavesACatchLoggedEntry()
+    public async Task HandleAsync_Given_ANewCatch_Then_SavesACatchLoggedEntryAndQueuesItAsFeedEntryUpserted()
     {
         // Arrange
         FeedEntry? added = null;
@@ -43,6 +43,7 @@ public class RecordCatchLoggedCommandHandlerTests
             Assert.Equal("Reed bed", added.SpotName);
             Assert.Equal(LoggedAt, added.OccurredAt);
         });
+        _repository.Verify(r => r.AddToOutbox(FeedEntryUpsertedEvent.From(added)), Times.Once);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Once);
     }
 
@@ -57,6 +58,7 @@ public class RecordCatchLoggedCommandHandlerTests
 
         // Assert
         _repository.Verify(r => r.AddEntryAsync(It.IsAny<FeedEntry>()), Times.Never);
+        _repository.Verify(r => r.AddToOutbox(It.IsAny<FeedEntryUpsertedEvent>()), Times.Never);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Never);
     }
 }

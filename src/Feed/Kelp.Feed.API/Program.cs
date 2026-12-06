@@ -5,6 +5,7 @@ using Kelp.Feed.Infrastructure;
 using Kelp.ServiceDefaults;
 using Kelp.ServiceDefaults.Anglers;
 using Kelp.ServiceDefaults.Dapr;
+using Kelp.ServiceDefaults.Outbox;
 using Kelp.ServiceDefaults.Problems;
 
 namespace Kelp.Feed.API;
@@ -22,7 +23,8 @@ public class Program
             .AddKelpProblemDetails(map => map
                 .Add<DomainException>(StatusCodes.Status400BadRequest))
             .AddApplicationServices()
-            .AddInfrastructureServices(builder.Configuration);
+            .AddInfrastructureServices(builder.Configuration)
+            .AddOutboxPublisher<FeedDbContext>();
 
         var app = builder.Build();
 

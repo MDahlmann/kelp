@@ -1,5 +1,6 @@
 using Kelp.Feed.Application.FeedEntries;
 using Kelp.Feed.Domain.FeedEntries;
+using Kelp.ServiceDefaults.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -7,6 +8,8 @@ namespace Kelp.Feed.Infrastructure.FeedEntries;
 
 public class FeedEntryRepository : IFeedEntryRepository
 {
+    private const string FeedEntryUpsertedTopic = "feed-entry-upserted";
+
     private readonly FeedDbContext _db;
 
     public FeedEntryRepository(FeedDbContext db)
@@ -23,6 +26,9 @@ public class FeedEntryRepository : IFeedEntryRepository
     public async Task AddEntryAsync(FeedEntry entry)
         => await _db.FeedEntries.AddAsync(entry);
 
+    public void AddToOutbox(FeedEntryUpsertedEvent feedEntryUpserted)
+        => _db.AddToOutbox(FeedEntryUpsertedTopic, feedEntryUpserted);
+
     public async Task SaveChangesAsync()
     {
         try
@@ -35,7 +41,8 @@ public class FeedEntryRepository : IFeedEntryRepository
             ConstraintName: FeedDbContext.OneEntryPerEventIndex
         })
         {
-            // The same event, delivered twice at once, raced past the handler's check: the first one's entry stands.
+            // The same event, delivered twice at once, raced past the handler's check: the first one's entry stands,
+            // and the second's feed-entry-upserted is dropped with it.
             _db.ChangeTracker.Clear();
         }
     }

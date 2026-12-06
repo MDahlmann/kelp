@@ -19,7 +19,7 @@ public class RecordTripStartedCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_Given_ANewTrip_Then_SavesATripStartedEntry()
+    public async Task HandleAsync_Given_ANewTrip_Then_SavesATripStartedEntryAndQueuesItAsFeedEntryUpserted()
     {
         // Arrange
         FeedEntry? added = null;
@@ -38,6 +38,7 @@ public class RecordTripStartedCommandHandlerTests
             Assert.Equal("Old mill weir", added.SpotName);
             Assert.Equal(StartedAt, added.OccurredAt);
         });
+        _repository.Verify(r => r.AddToOutbox(FeedEntryUpsertedEvent.From(added)), Times.Once);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Once);
     }
 
@@ -52,6 +53,7 @@ public class RecordTripStartedCommandHandlerTests
 
         // Assert
         _repository.Verify(r => r.AddEntryAsync(It.IsAny<FeedEntry>()), Times.Never);
+        _repository.Verify(r => r.AddToOutbox(It.IsAny<FeedEntryUpsertedEvent>()), Times.Never);
         _repository.Verify(r => r.SaveChangesAsync(), Times.Never);
     }
 }

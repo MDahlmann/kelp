@@ -8,7 +8,7 @@ namespace Kelp.Client.RefitInterfaces;
 
 /// <summary>
 /// Refit 17 reads and writes JSON through source-generated metadata only, so every request and response type a gateway
-/// Refit interface uses must be listed here. A missing type fails at runtime, not at build time. Web defaults
+/// Refit interface uses must be listed here, as must what the Feed hub connection reads. A missing type fails at runtime, not at build time. Web defaults
 /// (camelCase) with enums as strings, the way the services serialise.
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
@@ -23,4 +23,7 @@ namespace Kelp.Client.RefitInterfaces;
 [JsonSerializable(typeof(Kelp.Catches.Contracts.Models.CatchModels.LocationRequest), TypeInfoPropertyName = "CatchLocationRequest")]
 [JsonSerializable(typeof(List<SpeciesResponse>))]
 [JsonSerializable(typeof(TripDetailResponse))]
+// The Feed hub's EntryUpserted: read as raw JSON, then as the Feed entry.
+[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(FeedEntryResponse))]
 public partial class GatewayJsonContext : JsonSerializerContext;

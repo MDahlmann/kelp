@@ -18,6 +18,7 @@ public class RecordTripStartedCommandHandler : ICommandHandler<RecordTripStarted
         var entry = FeedEntry.TripStarted(command.TripId, command.AnglerId, command.SpotName, command.StartedAt);
 
         await _feedEntryRepository.AddEntryAsync(entry);
+        _feedEntryRepository.AddToOutbox(FeedEntryUpsertedEvent.From(entry));
         await _feedEntryRepository.SaveChangesAsync();
     }
 }

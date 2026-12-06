@@ -58,5 +58,13 @@ public static class CloudEvents
             var response = await client.PostAsync("/subscriptions/catch-logged", content, TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
         }
+
+        /// <summary>Delivers a <c>trip-finished</c> event to Feed's subscription and checks it was accepted.</summary>
+        public async Task DeliverTripFinishedAsync(Guid tripId, Guid anglerId, DateTimeOffset startedAt, DateTimeOffset finishedAt, int catchCount)
+        {
+            var content = TripFinished(tripId, anglerId, startedAt, finishedAt, catchCount);
+            var response = await client.PostAsync("/subscriptions/trip-finished", content, TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+        }
     }
 }
