@@ -11,6 +11,7 @@ public class TripRepository : ITripRepository
 {
     private const string TripStartedTopic = "trip-started";
     private const string TripFinishedTopic = "trip-finished";
+    private const string TripConditionsCapturedTopic = "trip-conditions-captured";
 
     private readonly TripsDbContext _db;
 
@@ -33,6 +34,9 @@ public class TripRepository : ITripRepository
 
     public void AddToOutbox(TripFinishedEvent tripFinished)
         => _db.AddToOutbox(TripFinishedTopic, tripFinished);
+
+    public void AddToOutbox(TripConditionsCapturedEvent tripConditionsCaptured)
+        => _db.AddToOutbox(TripConditionsCapturedTopic, tripConditionsCaptured);
 
     public async Task SaveChangesAsync()
     {

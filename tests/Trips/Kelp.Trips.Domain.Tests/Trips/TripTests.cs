@@ -235,4 +235,46 @@ public class TripTests
         // Assert
         Assert.True(finished);
     }
+
+    [Fact]
+    public void RecordConditions_Given_ATripWithAStartLocation_Then_HasThemAndNeedsNoMore()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, new Location(55.6761, 12.5683), StartedAt);
+        var conditions = new Conditions(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero));
+
+        // Act
+        trip.RecordConditions(conditions);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(conditions, trip.Conditions);
+            Assert.False(trip.NeedsConditions);
+        });
+    }
+
+    [Fact]
+    public void RecordConditions_Given_ConditionsAlready_Then_ThrowDomainExceptionAndKeepsTheFirst()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, new Location(55.6761, 12.5683), StartedAt);
+        var first = new Conditions(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero));
+        trip.RecordConditions(first);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => trip.RecordConditions(first with { TemperatureC = 20 }));
+        Assert.Equal(first, trip.Conditions);
+    }
+
+    [Fact]
+    public void RecordConditions_Given_NoStartLocation_Then_ThrowDomainException()
+    {
+        // Arrange
+        var trip = Trip.Start(AnglerId, null, null, StartedAt);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => trip.RecordConditions(
+            new Conditions(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero))));
+    }
 }

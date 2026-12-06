@@ -17,6 +17,8 @@
     <None Include="..\..\..\contracts\events\catch-logged.json" Link="GoldenSamples\catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The golden sample Feed's copy of trip-finished must read with no missing fields. -->
     <None Include="..\..\..\contracts\events\trip-finished.json" Link="GoldenSamples\trip-finished.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The golden sample Feed's copy of trip-conditions-captured must read with no missing fields. -->
+    <None Include="..\..\..\contracts\events\trip-conditions-captured.json" Link="GoldenSamples\trip-conditions-captured.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -32,6 +32,14 @@ public class TripsDbContext(DbContextOptions<TripsDbContext> options) : DbContex
                 location.Property(l => l.Latitude).HasColumnName("StartLatitude");
                 location.Property(l => l.Longitude).HasColumnName("StartLongitude");
             });
+            e.OwnsOne(t => t.Conditions, conditions =>
+            {
+                conditions.Property(c => c.TemperatureC).HasColumnName("ConditionsTemperatureC");
+                conditions.Property(c => c.WindSpeedMs).HasColumnName("ConditionsWindSpeedMs");
+                conditions.Property(c => c.WindDirectionDeg).HasColumnName("ConditionsWindDirectionDeg");
+                conditions.Property(c => c.WeatherCode).HasColumnName("ConditionsWeatherCode");
+                conditions.Property(c => c.ObservedAt).HasColumnName("ConditionsObservedAt");
+            });
 
             e.OwnsMany(t => t.CountedCatches, counted =>
             {

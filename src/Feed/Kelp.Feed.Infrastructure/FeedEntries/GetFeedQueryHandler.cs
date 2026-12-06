@@ -38,7 +38,15 @@ public class GetFeedQueryHandler : IQueryHandler<GetFeedQuery, List<FeedEntryRes
                 f.WeightKg,
                 f.StartedAt,
                 f.FinishedAt,
-                f.CatchCount))
+                f.CatchCount,
+                f.Conditions == null
+                    ? null
+                    : new ConditionsResponse(
+                        f.Conditions.TemperatureC,
+                        f.Conditions.WindSpeedMs,
+                        f.Conditions.WindDirectionDeg,
+                        f.Conditions.WeatherCode,
+                        f.Conditions.ObservedAt)))
             .ToListAsync();
     }
 

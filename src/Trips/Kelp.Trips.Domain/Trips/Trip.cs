@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Kelp.Trips.Domain.Trips;
 
 /// <summary>
@@ -15,6 +17,9 @@ public class Trip
     public DateTimeOffset StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>The weather where and when the Trip started, once captured. It may never arrive.</summary>
+    public Conditions? Conditions { get; private set; }
+
     private readonly List<CountedCatch> _countedCatches = [];
 
     /// <summary>The Catches logged on this Trip that Trips has heard of.</summary>
@@ -24,6 +29,12 @@ public class Trip
     public int CatchCount => _countedCatches.Count;
 
     public bool IsActive => FinishedAt == null;
+
+    /// <summary>
+    /// Whether Conditions should still be captured: the Trip has a start location to ask about and no Conditions yet.
+    /// </summary>
+    [MemberNotNullWhen(true, nameof(StartLocation))]
+    public bool NeedsConditions => StartLocation != null && Conditions == null;
 
     // Parameterless constructor for EF purposes
 #pragma warning disable CS8618
@@ -57,6 +68,18 @@ public class Trip
 
         _countedCatches.Add(new CountedCatch(Id, catchId));
         return true;
+    }
+
+    /// <summary>
+    /// Records the Conditions captured where the Trip started. Only a Trip that <see cref="NeedsConditions"/> takes
+    /// them: the first Conditions stand.
+    /// </summary>
+    public void RecordConditions(Conditions conditions)
+    {
+        if (!NeedsConditions)
+            throw new DomainException("Only a Trip with a start location and no Conditions yet can take Conditions.", nameof(conditions));
+
+        Conditions = conditions;
     }
 
     /// <summary>

@@ -6,6 +6,8 @@ namespace Kelp.Feed.Contracts.Models.FeedModels;
 /// (<see cref="Species"/>, its code such as <c>RainbowTrout</c>, <see cref="LengthCm"/> and <see cref="WeightKg"/>) are
 /// set only on CatchLogged entries, and <see cref="SpotName"/> is then the Catch's own. <see cref="StartedAt"/>,
 /// <see cref="FinishedAt"/> and <see cref="CatchCount"/> are set only on TripFinished entries, which have no Spot name.
+/// <see cref="Conditions"/> are filled in on TripStarted and CatchLogged entries a moment after the entry appears, if
+/// they are captured at all, and are never set on TripFinished entries.
 /// </summary>
 public record FeedEntryResponse(
     Guid Id,
@@ -20,4 +22,5 @@ public record FeedEntryResponse(
     decimal? WeightKg,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
-    int? CatchCount);
+    int? CatchCount,
+    ConditionsResponse? Conditions = null);

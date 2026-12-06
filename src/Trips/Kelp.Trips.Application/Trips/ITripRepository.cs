@@ -22,6 +22,9 @@ public interface ITripRepository
     /// <summary>Queues <c>trip-finished</c> for the outbox. Nothing is written until <see cref="SaveChangesAsync"/>.</summary>
     void AddToOutbox(TripFinishedEvent tripFinished);
 
+    /// <summary>Queues <c>trip-conditions-captured</c> for the outbox. Nothing is written until <see cref="SaveChangesAsync"/>.</summary>
+    void AddToOutbox(TripConditionsCapturedEvent tripConditionsCaptured);
+
     /// <summary>
     /// Commits the changes and queued events together. Throws <see cref="ConflictException"/> if the database
     /// refuses a second active Trip for the same Angler, or a finish of a Trip that another request finished in the

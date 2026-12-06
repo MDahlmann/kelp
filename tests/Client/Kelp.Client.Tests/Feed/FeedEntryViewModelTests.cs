@@ -18,6 +18,46 @@ public class FeedEntryViewModelTests
     private static readonly SpeciesDirectory Species = new([new SpeciesResponse("Pike", "Pike"), new SpeciesResponse("RainbowTrout", "Rainbow trout")]);
 
     [Fact]
+    public void From_Given_TripStartedWithConditions_Then_ShowsThemAsText()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null, null, null, null,
+            new ConditionsResponse(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("Overcast · 11.4 °C · wind 4.2 m/s SW", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_TripStartedWithoutConditionsYet_Then_ShowsADash()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null, null, null, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("—", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_TripFinished_Then_HasNoConditionsLine()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripFinished, Jonas, FinishedAt, TripId, null, null, null, null, null, StartedAt, FinishedAt, 2);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Null(viewModel.Conditions);
+    }
+
+    [Fact]
     public void From_Given_TripStartedAtASpot_Then_SaysWhoStartedATripWhere()
     {
         // Arrange

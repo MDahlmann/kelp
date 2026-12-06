@@ -7,13 +7,13 @@ namespace Kelp.Trips.API.Tests;
 public static class CloudEvents
 {
     // Dapr delivers the event wrapped in a CloudEvent envelope; UseCloudEvents unwraps its data for the endpoint.
-    public static StringContent Wrap(string topic, object data)
+    public static StringContent Wrap(string topic, object data, string source = "catches")
     {
         var cloudEvent = new
         {
             specversion = "1.0",
             id = Guid.NewGuid().ToString(),
-            source = "catches",
+            source,
             type = "com.dapr.event.sent",
             topic,
             pubsubname = "pubsub",
@@ -36,6 +36,15 @@ public static class CloudEvents
             spotName = "Reed bed",
             loggedAt = new DateTimeOffset(2026, 6, 14, 6, 41, 18, TimeSpan.Zero)
         });
+
+    public static StringContent TripStarted(Guid tripId, Guid anglerId, DateTimeOffset startedAt)
+        => Wrap("trip-started", new
+        {
+            tripId,
+            anglerId,
+            spotName = "Old mill weir",
+            startedAt
+        }, source: "trips");
 
     extension(HttpClient client)
     {

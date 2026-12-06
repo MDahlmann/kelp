@@ -142,6 +142,36 @@ public class TripDetailViewModelTests
     }
 
     [Fact]
+    public void From_Given_ATripWithConditions_Then_ShowsThemAsText()
+    {
+        // Arrange
+        var detail = Detail(Mikkel, finishedAt: null) with
+        {
+            Trip = new TripResponse(TripId, Mikkel, "Old mill weir", StartedAt, null, 0,
+                new ConditionsResponse(11.4, 4.2, 225, 3, new DateTimeOffset(2026, 6, 14, 5, 0, 0, TimeSpan.Zero)))
+        };
+
+        // Act
+        var viewModel = TripDetailViewModel.From(detail, Mikkel, Anglers, Species);
+
+        // Assert
+        Assert.Equal("Overcast · 11.4 °C · wind 4.2 m/s SW", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_ATripWithoutConditions_Then_ShowsADash()
+    {
+        // Arrange
+        var detail = Detail(Mikkel, finishedAt: null);
+
+        // Act
+        var viewModel = TripDetailViewModel.From(detail, Mikkel, Anglers, Species);
+
+        // Assert
+        Assert.Equal("—", viewModel.Conditions);
+    }
+
+    [Fact]
     public void From_Given_CatchesUnavailable_Then_FlagsThem()
     {
         // Arrange

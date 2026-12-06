@@ -21,6 +21,9 @@ namespace Kelp.Client.RefitInterfaces;
 // Trips and Catches each have their own LocationRequest (ADR 0003), so the generator needs a distinct name for each.
 [JsonSerializable(typeof(Kelp.Trips.Contracts.Models.TripModels.LocationRequest), TypeInfoPropertyName = "TripLocationRequest")]
 [JsonSerializable(typeof(Kelp.Catches.Contracts.Models.CatchModels.LocationRequest), TypeInfoPropertyName = "CatchLocationRequest")]
+// Trips and Feed each have their own ConditionsResponse too, nested in TripResponse and FeedEntryResponse.
+[JsonSerializable(typeof(Kelp.Trips.Contracts.Models.TripModels.ConditionsResponse), TypeInfoPropertyName = "TripConditionsResponse")]
+[JsonSerializable(typeof(Kelp.Feed.Contracts.Models.FeedModels.ConditionsResponse), TypeInfoPropertyName = "FeedConditionsResponse")]
 [JsonSerializable(typeof(List<SpeciesResponse>))]
 [JsonSerializable(typeof(TripDetailResponse))]
 public partial class GatewayJsonContext : JsonSerializerContext;
