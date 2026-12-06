@@ -17,9 +17,9 @@ public class CaptureTripConditionsCommandHandler : ICommandHandler<CaptureTripCo
             ?? throw new KeyNotFoundException($"Trip {command.TripId} was not found.");
 
         // Without a place there is no weather to ask for, and a redelivered trip-started finds them already captured.
-        if (trip.StartLocation is not { } startLocation || trip.Conditions != null) return;
+        if (!trip.NeedsConditions) return;
 
-        var conditions = await _conditionsLookup.LookupAsync(startLocation, trip.StartedAt);
+        var conditions = await _conditionsLookup.LookupAsync(trip.StartLocation, trip.StartedAt);
         trip.RecordConditions(conditions);
 
         _tripRepository.AddToOutbox(new TripConditionsCapturedEvent(trip.Id, conditions));

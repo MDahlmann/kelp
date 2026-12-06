@@ -19,20 +19,6 @@ public class GetAnglerTripsQueryHandler : IQueryHandler<GetAnglerTripsQuery, Lis
             .AsNoTracking()
             .Where(t => t.AnglerId == query.AnglerId)
             .OrderByDescending(t => t.StartedAt)
-            .Select(t => new TripResponse(
-                t.Id,
-                t.AnglerId,
-                t.SpotName,
-                t.StartedAt,
-                t.FinishedAt,
-                t.CountedCatches.Count(),
-                t.Conditions == null
-                    ? null
-                    : new ConditionsResponse(
-                        t.Conditions.TemperatureC,
-                        t.Conditions.WindSpeedMs,
-                        t.Conditions.WindDirectionDeg,
-                        t.Conditions.WeatherCode,
-                        t.Conditions.ObservedAt)))
+            .Select(TripResponseProjection.FromTrip)
             .ToListAsync();
 }

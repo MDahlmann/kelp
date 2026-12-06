@@ -35,7 +35,7 @@ public static class TripsSubscriptionEndpoints
             .WithTopic(PubSubName, CatchLoggedTopic);
 
             // Trips' own trip-started, so the Conditions are captured after the start is committed rather than holding
-            // up the Angler's request.
+            // up the Angler's request. It binds the record Trips publishes, which is already Trips' own copy.
             app.MapPost("/subscriptions/trip-started", async (TripStartedEvent tripStarted, ICommandDispatcher dispatcher) =>
             {
                 try
@@ -45,6 +45,11 @@ public static class TripsSubscriptionEndpoints
                 // Conditions still failing after the invocation retries is retried within the inbound resiliency
                 // policy's bounds, and then dead-lettered. The Trip stays without Conditions.
                 catch (ConditionsUnavailableException)
+                {
+                    return Results.Ok(new { status = "RETRY" });
+                }
+                // The outbox commits the Trip with its trip-started, so this shouldn't happen; retried like catch-logged.
+                catch (KeyNotFoundException)
                 {
                     return Results.Ok(new { status = "RETRY" });
                 }

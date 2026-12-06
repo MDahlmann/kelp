@@ -13,9 +13,6 @@ public static class ConditionsText
     /// <summary>What shows when a Trip or Catch has no Conditions, whether not captured yet or never.</summary>
     public const string Missing = "—";
 
-    /// <summary>The credit Open-Meteo's CC BY licence asks for wherever its data shows.</summary>
-    public const string Credit = "Weather data by Open-Meteo.com (CC BY 4.0)";
-
     private static readonly string[] CompassPoints = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
     // Open-Meteo's table of the WMO weather codes it uses.
