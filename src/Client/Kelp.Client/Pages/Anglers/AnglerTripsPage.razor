@@ -1,0 +1,13 @@
+@page "/anglers/{AnglerId:guid}"
+@inject AnglerDirectory Anglers
+
+<PageTitle>@Title · kelp</PageTitle>
+<SectionContent SectionName="@MainLayout.TitleSection">@Title</SectionContent>
+
+<TripList AnglerId="AnglerId" EmptyText="@($"{Anglers.GetDisplayName(AnglerId)} has no Trips yet.")" />
+
+@code {
+    [Parameter] public Guid AnglerId { get; set; }
+
+    private string Title => $"{Anglers.GetDisplayName(AnglerId)}'s Trips";
+}

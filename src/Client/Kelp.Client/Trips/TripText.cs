@@ -3,6 +3,9 @@ namespace Kelp.Client.Trips;
 /// <summary>How a Trip's duration and Catch count read, the same in the active-Trip banner and the Feed.</summary>
 public static class TripText
 {
+    /// <summary>What shows in place of a Trip's Spot name when the Angler named none.</summary>
+    public const string NoSpotName = "No Spot name";
+
     /// <summary>"1 Catch" or "3 Catches".</summary>
     public static string CatchCount(int catchCount) => catchCount == 1 ? "1 Catch" : $"{catchCount} Catches";
 

@@ -1,7 +1,11 @@
 @page "/my-trips"
+@inject SelectedAnglerState SelectedAngler
 
 <PageTitle>My Trips · kelp</PageTitle>
 <SectionContent SectionName="@MainLayout.TitleSection">My Trips</SectionContent>
 
-@* Placeholder until the My Trips slice lands. *@
-<p class="muted">Your Trips show up here.</p>
+@* The layout shows the picker instead of any page until an Angler is chosen, so there always is one here. *@
+@if (SelectedAngler.Angler is { } angler)
+{
+    <TripList AnglerId="angler.Id" EmptyText="No Trips yet. Start one with the button below." />
+}

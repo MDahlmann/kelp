@@ -389,8 +389,83 @@ public class TripEndpointsTests : IAsyncLifetime
         Assert.DoesNotContain(activeTrips ?? [], t => t.TripId == tripId);
     }
 
+    [Fact]
+    public async Task GetAnglerTrips_Given_TheAnglerHasTrips_Then_ReturnsThemWithTheirCatchCounts()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var client = _fixture.CreateClient(anglerId);
+        var tripId = await StartTripAsync(client, new StartTripRequest("Old mill weir", null));
+        await client.DeliverCatchLoggedAsync(Guid.NewGuid(), tripId, anglerId);
+        await FinishTripAsync(client, tripId);
+
+        // Act
+        var trips = await _fixture.CreateClient(Guid.NewGuid()).GetFromJsonAsync<List<TripResponse>>($"/api/trips?anglerId={anglerId}", Ct);
+
+        // Assert
+        Assert.Equal(
+            [new TripResponse(tripId, anglerId, "Old mill weir", TripsApiFactory.ServerNow, TripsApiFactory.ServerNow, 1)],
+            trips);
+    }
+
+    [Fact]
+    public async Task GetAnglerTrips_Given_TripsStartedAtDifferentTimes_Then_ListsTheNewestFirst()
+    {
+        // Arrange
+        var anglerId = Guid.NewGuid();
+        var oldest = Trip.Start(anglerId, "Reed bed", null, TripsApiFactory.ServerNow.AddDays(-2));
+        var newest = Trip.Start(anglerId, null, null, TripsApiFactory.ServerNow);
+        var middle = Trip.Start(anglerId, "Old mill weir", null, TripsApiFactory.ServerNow.AddDays(-1));
+        oldest.Finish(TripsApiFactory.ServerNow.AddDays(-2).AddHours(3));
+        middle.Finish(TripsApiFactory.ServerNow.AddDays(-1).AddHours(2));
+        await using (var scope = _fixture.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<ITripRepository>();
+            await repository.AddTripAsync(oldest);
+            await repository.AddTripAsync(newest);
+            await repository.AddTripAsync(middle);
+            await repository.SaveChangesAsync();
+        }
+
+        // Act
+        var trips = await _fixture.CreateClient(anglerId).GetFromJsonAsync<List<TripResponse>>($"/api/trips?anglerId={anglerId}", Ct);
+
+        // Assert
+        Assert.Equal([newest.Id, middle.Id, oldest.Id], trips?.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task GetAnglerTrips_Given_AnotherAnglerHasTrips_Then_LeavesThemOut()
+    {
+        // Arrange
+        var jonas = Guid.NewGuid();
+        var sofie = Guid.NewGuid();
+        var jonasTripId = await StartTripAsync(_fixture.CreateClient(jonas), new StartTripRequest("Old mill weir", null));
+        await StartTripAsync(_fixture.CreateClient(sofie), new StartTripRequest("Reed bed", null));
+
+        // Act
+        var trips = await _fixture.CreateClient(jonas).GetFromJsonAsync<List<TripResponse>>($"/api/trips?anglerId={jonas}", Ct);
+
+        // Assert
+        Assert.Equal([jonasTripId], trips?.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task GetAnglerTrips_Given_TheAnglerHasNoTrips_Then_ReturnsAnEmptyList()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(Guid.NewGuid());
+
+        // Act
+        var trips = await client.GetFromJsonAsync<List<TripResponse>>($"/api/trips?anglerId={Guid.NewGuid()}", Ct);
+
+        // Assert
+        Assert.Equal([], trips);
+    }
+
     [Theory]
     [InlineData("POST", "/api/trips")]
+    [InlineData("GET", "/api/trips?anglerId=3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01")]
     [InlineData("GET", "/api/trips/3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01")]
     [InlineData("GET", "/api/trips/active")]
     [InlineData("POST", "/api/trips/3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01/finish")]

@@ -3,5 +3,25 @@
 <PageTitle>Anglers · kelp</PageTitle>
 <SectionContent SectionName="@MainLayout.TitleSection">Anglers</SectionContent>
 
-@* Placeholder until the Anglers tab slice lands. *@
-<p class="muted">The other Anglers show up here.</p>
+@if (_errorMessage is not null)
+{
+    <div class="notice" role="alert">
+        @_errorMessage
+        <button type="button" @onclick="HandleRetryAsync">Try again</button>
+    </div>
+}
+
+<ul class="anglers">
+    @foreach (var angler in Others)
+    {
+        <li @key="angler.AnglerId">
+            <a class="angler" href="@angler.Href">
+                <span class="name">@angler.Name</span>
+                @if (angler.IsOnATrip)
+                {
+                    <span class="on-trip">🎣 on a Trip</span>
+                }
+            </a>
+        </li>
+    }
+</ul>

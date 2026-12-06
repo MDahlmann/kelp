@@ -20,8 +20,6 @@ public record TripDetailViewModel(
     bool CatchesUnavailable,
     IReadOnlyList<TripCatchViewModel> Catches)
 {
-    public const string NoSpotName = "No Spot name";
-
     public static TripDetailViewModel From(TripDetailResponse detail, Guid? selectedAnglerId, AnglerDirectory anglers, SpeciesDirectory species)
     {
         var trip = detail.Trip;
@@ -41,7 +39,7 @@ public record TripDetailViewModel(
                 c.LoggedAt))
             .ToList();
 
-        return new TripDetailViewModel(title, isActiveTrip, trip.SpotName ?? NoSpotName, trip.StartedAt, trip.FinishedAt,
+        return new TripDetailViewModel(title, isActiveTrip, trip.SpotName ?? TripText.NoSpotName, trip.StartedAt, trip.FinishedAt,
             detail.CatchesUnavailable, catches);
     }
 }
