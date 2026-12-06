@@ -104,7 +104,7 @@ return 0;
 async Task SeedTripAsync(SeedTrip trip)
 {
     var tripId = await SendAsync<Guid>(trip.AnglerId, HttpMethod.Post, "/api/trips",
-        new { spotName = trip.SpotName, location = trip.Location });
+        new StartTripRequest(trip.SpotName, trip.Location));
     Console.WriteLine($"Started {trip.SpotName} ({tripId})");
 
     for (var i = 0; i < trip.Catches.Count; i++)
@@ -113,16 +113,14 @@ async Task SeedTripAsync(SeedTrip trip)
         await Task.Delay(TimeSpan.FromSeconds(2));
 
         var seedCatch = trip.Catches[i];
-        await SendAsync<Guid>(trip.AnglerId, HttpMethod.Post, "/api/catches", new
-        {
+        await SendAsync<Guid>(trip.AnglerId, HttpMethod.Post, "/api/catches", new LogCatchRequest(
             tripId,
-            species = seedCatch.Species,
-            lengthCm = seedCatch.LengthCm,
-            weightKg = seedCatch.WeightKg,
-            spotName = seedCatch.SpotName,
-            note = seedCatch.Note,
-            location = NearBy(trip.Location, i),
-        });
+            seedCatch.Species,
+            seedCatch.LengthCm,
+            seedCatch.WeightKg,
+            seedCatch.SpotName,
+            seedCatch.Note,
+            NearBy(trip.Location, i)));
         Console.WriteLine($"  Logged {seedCatch.Species}");
     }
 
@@ -130,19 +128,24 @@ async Task SeedTripAsync(SeedTrip trip)
     // heard of them all would show too few Catches on the Feed's TripFinished entry.
     await WaitForCatchCountAsync(trip.AnglerId, tripId, trip.Catches.Count);
 
-    await SendAsync<object>(trip.AnglerId, HttpMethod.Post, $"/api/trips/{tripId}/finish", null);
+    // Answers 204 with no body.
+    (await SendCheckedAsync(trip.AnglerId, HttpMethod.Post, $"/api/trips/{tripId}/finish", null)).Dispose();
     Console.WriteLine($"Finished {trip.SpotName}");
 }
 
 async Task WaitForCatchCountAsync(Guid anglerId, Guid tripId, int expected)
 {
-    var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+    var timeout = TimeSpan.FromSeconds(30);
+    var deadline = DateTimeOffset.UtcNow + timeout;
     while (true)
     {
         var current = await SendAsync<TripResponse>(anglerId, HttpMethod.Get, $"/api/trips/{tripId}", null);
-        if (current!.CatchCount >= expected) return;
+        if (current.CatchCount >= expected) return;
         if (DateTimeOffset.UtcNow > deadline)
-            throw new TimeoutException($"Trips heard of {current.CatchCount} of {expected} Catches on {tripId} within 30 s.");
+        {
+            throw new TimeoutException(
+                $"Trips heard of {current.CatchCount} of {expected} Catches on {tripId} within {timeout.TotalSeconds} s.");
+        }
 
         await Task.Delay(TimeSpan.FromMilliseconds(500));
     }
@@ -153,7 +156,8 @@ async Task PrintFeedSummaryAsync()
     // Conditions are captured a moment after each entry, so give the last ones time to arrive.
     await Task.Delay(TimeSpan.FromSeconds(5));
 
-    var feed = await SendAsync<List<FeedEntry>>(mikkel, HttpMethod.Get, "/api/feed?take=50", null) ?? [];
+    // The Feed is the same for every Angler; the header is only there because every route needs one.
+    var feed = await SendAsync<List<FeedEntryResponse>>(mikkel, HttpMethod.Get, "/api/feed?take=50", null);
     Console.WriteLine();
     Console.WriteLine("Newest Feed entries:");
     foreach (var group in feed.GroupBy(e => e.Kind))
@@ -163,20 +167,25 @@ async Task PrintFeedSummaryAsync()
     }
 }
 
-async Task<T?> SendAsync<T>(Guid anglerId, HttpMethod method, string path, object? body)
+async Task<T> SendAsync<T>(Guid anglerId, HttpMethod method, string path, object? body)
+{
+    using var response = await SendCheckedAsync(anglerId, method, path, body);
+    return await response.Content.ReadFromJsonAsync<T>()
+        ?? throw new HttpRequestException($"{method} {path} answered with an empty body.");
+}
+
+async Task<HttpResponseMessage> SendCheckedAsync(Guid anglerId, HttpMethod method, string path, object? body)
 {
     using var request = new HttpRequestMessage(method, path);
     request.Headers.Add("X-Angler-Id", anglerId.ToString());
     if (body is not null) request.Content = JsonContent.Create(body);
 
-    using var response = await http.SendAsync(request);
-    if (!response.IsSuccessStatusCode)
-    {
-        var problem = await response.Content.ReadAsStringAsync();
-        throw new HttpRequestException($"{method} {path} answered {(int)response.StatusCode}: {problem}");
-    }
+    var response = await http.SendAsync(request);
+    if (response.IsSuccessStatusCode) return response;
 
-    return response.Content.Headers.ContentLength == 0 ? default : await response.Content.ReadFromJsonAsync<T>();
+    var problem = await response.Content.ReadAsStringAsync();
+    response.Dispose();
+    throw new HttpRequestException($"{method} {path} answered {(int)response.StatusCode}: {problem}");
 }
 
 // Each Catch a few dozen metres from the Trip's start, so they don't all share one point.
@@ -195,6 +204,18 @@ record SeedCatch(string Species, decimal? LengthCm, decimal? WeightKg, string? S
 
 record SeedTrip(Guid AnglerId, string SpotName, Coordinates Location, List<SeedCatch> Catches);
 
+// The script's own copies of the gateway's contracts, holding only the fields it sends or reads.
+record StartTripRequest(string? SpotName, Coordinates? Location);
+
+record LogCatchRequest(
+    Guid TripId,
+    string Species,
+    decimal? LengthCm,
+    decimal? WeightKg,
+    string? SpotName,
+    string? Note,
+    Coordinates? Location);
+
 record TripResponse(int CatchCount);
 
-record FeedEntry(string Kind, object? Conditions);
+record FeedEntryResponse(string Kind, object? Conditions);
