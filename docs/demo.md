@@ -96,8 +96,8 @@ Trips' calls reach the sidecar and fail there.
 6. **Aspire dashboard:** start `conditions` again.
 7. **B:** reload the Feed. A's new Trip shows "—" for Conditions, and stays that way: nothing replays a dead letter.
 
-Logging a Catch while `conditions` is stopped works the same way, with a `catch-logged` letter carrying the `catchId`.
-The letters are persistent messages, so they are still in the queue after the AppHost (and RabbitMQ) is restarted,
+Logging a Catch while `conditions` is stopped should work the same way, with a `catch-logged` letter carrying the
+`catchId`, but only the Trip path has been run and timed. The letters are persistent messages, so they are still in the queue after the AppHost (and RabbitMQ) is restarted,
 until the RabbitMQ volume is deleted (**Reset**).
 
 ## Where each building block is shown

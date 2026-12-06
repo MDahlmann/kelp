@@ -12,7 +12,8 @@ namespace Kelp.AppHost;
 /// </summary>
 public static class DeadLetterQueue
 {
-    public const string Name = "conditions-dead-letter";
+    // The topic the Trips, Catches and Feed subscriptions dead-letter to (each has its own `ConditionsDeadLetterTopic`).
+    private const string Name = "conditions-dead-letter";
 
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
     private const int MaxAttempts = 30;
@@ -24,6 +25,7 @@ public static class DeadLetterQueue
     /// </summary>
     public static async Task DeclareAsync(Uri managementUrl, string username, string password, CancellationToken ct)
     {
+        // A plain HttpClient rather than Refit: three calls to broker setup the AppHost owns, not an API a service calls.
         using var http = new HttpClient { BaseAddress = managementUrl };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}")));

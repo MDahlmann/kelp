@@ -53,9 +53,12 @@ builder.Eventing.Subscribe<BeforeResourceStartedEvent>(async (@event, ct) =>
     await notifications.WaitForResourceHealthyAsync(rabbitmq.Resource.Name, ct);
     await notifications.WaitForResourceHealthyAsync(redis.Resource.Name, ct);
 
+    // Declared once and shared by every sidecar. A failed or cancelled attempt is retried by the next sidecar start,
+    // so one sidecar's cancelled start doesn't block the others for the rest of the run.
     lock (deadLetterQueueLock)
     {
-        deadLetterQueueDeclared ??= DeclareDeadLetterQueueAsync(ct);
+        if (deadLetterQueueDeclared is null or { IsFaulted: true } or { IsCanceled: true })
+            deadLetterQueueDeclared = DeclareDeadLetterQueueAsync(ct);
     }
     await deadLetterQueueDeclared;
 });
