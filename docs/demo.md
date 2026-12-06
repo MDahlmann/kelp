@@ -9,9 +9,9 @@ Angler's activity shows up when the Feed is reloaded (open the 📰 Feed tab aga
 |---|---|---|
 | kelp (the Gateway serves the client) | http://localhost:5100 | Pick an Angler |
 | Aspire dashboard | https://localhost:17100 | Opens signed in when the AppHost starts it; otherwise use the login URL the AppHost prints |
-| RabbitMQ management UI | http://localhost:15672 | `guest`, password = `Parameters:rabbitmq-password` in the AppHost's user-secrets |
+| RabbitMQ management UI | http://localhost:15672 | `guest`, with the password below |
 | RedisInsight | Changes every run: the `redisinsight` resource's URL in the Aspire dashboard | Already connected to `redis` |
-| Secret store YAML | `dapr/components/pubsub.yaml`, `dapr/components/statestore.yaml`, `dapr/components/secretstore.yaml` | |
+| Dapr component YAML | `dapr/components/pubsub.yaml`, `dapr/components/statestore.yaml`, `dapr/components/secretstore.yaml` | |
 
 To see the RabbitMQ password: `dotnet user-secrets list --project src/AppHost/Kelp.AppHost`. The Aspire dashboard
 also shows it, on the `rabbitmq-password` parameter.
@@ -44,15 +44,15 @@ also shows it, on the `rabbitmq-password` parameter.
 1. **A:** tap **🚣 Start Trip**, type a Spot name (e.g. "The old pier") and tap **Start Trip**. The green banner
    "🟢 Your Trip is active …" appears.
 2. **A:** tap **🐟 Log Catch**, pick a Species, type a length, tap **Log Catch**. Do it again with another Species.
-3. **B:** open the 📰 Feed tab (or press F5). A's Trip started and the two Catches are at the top, perhaps without
-   Conditions yet.
-4. **B:** a few seconds later, reload again. The weather line is filled in on each entry (it is captured just after the
-   entry is saved).
+3. **B:** open the 📰 Feed tab (or press F5). "🚣 Mikkel started a Trip at The old pier" and the two "🐟 Mikkel
+   caught a …" are at the top, perhaps without their Conditions yet.
+4. **B:** a few seconds later, reload again. The Conditions line (temperature, wind, sky) is filled in under the Trip
+   start and each Catch. Conditions are captured just after the Trip or Catch is saved.
 
 ### 2. A finishes the Trip; B opens A's Trip Detail through the Bff
 
 1. **A:** tap the green banner to open the Trip, tap **🏁 Finish Trip**, then **Finish Trip** in the sheet.
-2. **B:** reload the Feed. A "Trip finished" entry with the Catch count is at the top.
+2. **B:** reload the Feed. "🏁 Mikkel finished a Trip" is at the top, with "2 Catches · <duration>" under it.
 3. **B:** tap any of A's entries. Trip Detail opens with the Trip, its Conditions and both Catches. That page is one
    call, `GET /api/views/trip-detail/{tripId}`, which the Bff answers by asking Trips and Catches at the same time.
 4. Show the trace (see **Service invocation** below).
@@ -98,9 +98,10 @@ Every browser call goes Gateway → its Dapr sidecar → the target app's sideca
 - **Queues and Streams:** one queue per subscribing app and topic, named `<app>-<topic>`: `trips-…`, `catches-…`,
   `feed-…`. Open one (e.g. `feed-catch-logged`) for its message rates; step 3 is where they move.
 - **Dead letters:** the Conditions-related subscriptions dead-letter to the topic `conditions-dead-letter` after about
-  five attempts (`dapr/components/resiliency.yaml`). The exchange only appears once something has been
-  dead-lettered, for example after a real Open-Meteo outage. Nothing subscribes to it, so it has no queue and the
-  messages aren't kept: its message rate is the evidence.
+  five attempts (`dapr/components/resiliency.yaml`). No such exchange exists until something has been
+  dead-lettered, for example after a real Open-Meteo outage. Nothing subscribes to the topic, so there is no
+  dead-letter queue and a dead-lettered message isn't kept: at most the `conditions-dead-letter` exchange shows up
+  under Exchanges.
 
 ### State store: RedisInsight
 
@@ -124,9 +125,9 @@ Every browser call goes Gateway → its Dapr sidecar → the target app's sideca
 1. Stop the AppHost and wait until its containers are gone (`docker ps`).
 2. Delete the data volumes (`docker volume ls` lists them as `kelp.apphost-<hash>-…`):
    ```
-   docker volume rm kelp.apphost-03ba405bc9-trips-db-data kelp.apphost-03ba405bc9-catches-db-data kelp.apphost-03ba405bc9-feed-db-data kelp.apphost-03ba405bc9-rabbitmq-data
+   docker volume rm kelp.apphost-<hash>-trips-db-data kelp.apphost-<hash>-catches-db-data kelp.apphost-<hash>-feed-db-data kelp.apphost-<hash>-rabbitmq-data
    ```
-   The hash belongs to this machine's checkout; use the names `docker volume ls` shows. The RabbitMQ volume holds no
+   The RabbitMQ volume holds no
    Trips or Catches, but deleting it also clears queues left behind by old branches, so the RabbitMQ UI shows only
    today's. Redis has no volume.
 3. Start the AppHost (the databases are migrated on startup) and seed again: `dotnet run tools/seed.cs`.
