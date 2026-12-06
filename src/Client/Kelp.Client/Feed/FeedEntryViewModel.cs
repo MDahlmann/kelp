@@ -19,20 +19,18 @@ public record FeedEntryViewModel(Guid Id, Guid TripId, string Icon, string Text,
         var angler = anglers.GetDisplayName(entry.AnglerId);
         var at = entry.SpotName is { } spotName ? $" at {spotName}" : "";
 
-        var (icon, text, details) = entry.Kind switch
+        // Only TripStarted and CatchLogged entries get Conditions, so only they have a Conditions line.
+        var (icon, text, details, conditions) = entry.Kind switch
         {
-            FeedEntryKind.TripStarted => ("🚣", $"{angler} started a Trip{at}", null),
+            FeedEntryKind.TripStarted => ("🚣", $"{angler} started a Trip{at}", null, ConditionsText.Format(entry.Conditions)),
             FeedEntryKind.CatchLogged => (
                 "🐟",
                 $"{angler} caught a {species.GetDisplayName(entry.Species ?? "")}{at}",
-                CatchMeasurements.Format(entry.LengthCm, entry.WeightKg)),
-            FeedEntryKind.TripFinished => ("🏁", $"{angler} finished a Trip", FinishedTripDetails(entry)),
-            _ => ("🎣", $"{angler}: {entry.Kind}", (string?)null)
+                CatchMeasurements.Format(entry.LengthCm, entry.WeightKg),
+                ConditionsText.Format(entry.Conditions)),
+            FeedEntryKind.TripFinished => ("🏁", $"{angler} finished a Trip", FinishedTripDetails(entry), (string?)null),
+            _ => ("🎣", $"{angler}: {entry.Kind}", (string?)null, (string?)null)
         };
-
-        var conditions = entry.Kind is FeedEntryKind.TripStarted or FeedEntryKind.CatchLogged
-            ? ConditionsText.Format(entry.Conditions)
-            : null;
 
         return new FeedEntryViewModel(entry.Id, entry.TripId, icon, text, details, entry.OccurredAt, conditions);
     }
