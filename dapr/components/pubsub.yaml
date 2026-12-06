@@ -16,10 +16,15 @@ spec:
       secretKeyRef:
         name: RABBITMQ_PASSWORD
         key: RABBITMQ_PASSWORD
+    # The AppHost declares the conditions-dead-letter exchange with these two settings
+    # (src/AppHost/Kelp.AppHost/DeadLetterQueue.cs). Change both together, or Dapr's declaration fails.
     - name: durable
       value: "true"
     - name: deletedWhenUnused
       value: "false"
+    # Persistent messages, so queued and dead-lettered messages survive a RabbitMQ restart.
+    - name: deliveryMode
+      value: "2"
 auth:
   secretStore: envsecrets
 # Conditions and the Bff neither publish nor subscribe.

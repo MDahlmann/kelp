@@ -76,6 +76,30 @@ would be dropped instead of waiting in RabbitMQ.
    the deliveries).
 8. **B:** reload the Feed. A's Catch is there, with its Conditions.
 
+### 4. Stop Conditions, start a Trip, watch it dead-letter
+
+This is a real outage: no fail switch. Unlike step 3, stop only the app and leave `conditions-dapr-cli` running, so
+Trips' calls reach the sidecar and fail there.
+
+1. **A:** finish the active Trip, if there is one (a new Trip can't start while one is active).
+2. **Aspire dashboard → Resources:** stop `conditions` (⋯ / ■ Stop).
+3. **A:** start a Trip. It saves as normal: Conditions are captured after the start is committed.
+4. **RabbitMQ UI → Queues and Streams:** wait for `conditions-dead-letter` to go from **Ready 0** to **Ready 1**. It
+   took **about 2½ minutes** (2 min 39 s measured): every delivery of `trip-started` from the `trips-trip-started`
+   queue retries the Conditions call, and the delivery itself is retried about five times
+   (`dapr/components/resiliency.yaml`) before Dapr dead-letters it. Talk through **Where each building block is
+   shown** meanwhile.
+5. **Read the letter:** click `conditions-dead-letter` → **Get messages**, set **Ack mode** to
+   **Nack message requeue true** (so reading doesn't remove it) and click **Get Message(s)**. The payload is the
+   original CloudEvent: `"topic":"trip-started"`, `"source":"trips"` and the Trip's `tripId` under `data`. **Ready**
+   is still 1 afterwards.
+6. **Aspire dashboard:** start `conditions` again.
+7. **B:** reload the Feed. A's new Trip shows "—" for Conditions, and stays that way: nothing replays a dead letter.
+
+Logging a Catch while `conditions` is stopped should work the same way, with a `catch-logged` letter carrying the
+`catchId`, but only the Trip path has been run and timed. The letters are persistent messages, so they are still in the queue after the AppHost (and RabbitMQ) is restarted,
+until the RabbitMQ volume is deleted (**Reset**).
+
 ## Where each building block is shown
 
 ### Service invocation: Aspire dashboard → Traces
@@ -97,11 +121,13 @@ Every browser call goes Gateway → its Dapr sidecar → the target app's sideca
   `trip-conditions-captured`, `catch-conditions-captured`.
 - **Queues and Streams:** one queue per subscribing app and topic, named `<app>-<topic>`: `trips-…`, `catches-…`,
   `feed-…`. Open one (e.g. `feed-catch-logged`) for its message rates; step 3 is where they move.
-- **Dead letters:** the Conditions-related subscriptions dead-letter to the topic `conditions-dead-letter` after about
-  five attempts (`dapr/components/resiliency.yaml`). No such exchange exists until something has been
-  dead-lettered, for example after a real Open-Meteo outage. Nothing subscribes to the topic, so there is no
-  dead-letter queue and a dead-lettered message isn't kept: at most the `conditions-dead-letter` exchange shows up
-  under Exchanges.
+- **Dead letters:** the four Conditions-related subscriptions (Trips' `trip-started`, Catches' `catch-logged`, and
+  Feed's `trip-conditions-captured` and `catch-conditions-captured`) dead-letter to the topic
+  `conditions-dead-letter` after about five attempts (`dapr/components/resiliency.yaml`). The durable
+  `conditions-dead-letter` queue, bound to the exchange of the same name, keeps them: it shows **Consumers 0**, because
+  nothing subscribes (a subscriber would acknowledge and empty it). The AppHost declares the exchange, queue and binding
+  through the management API before any sidecar starts (`src/AppHost/Kelp.AppHost/DeadLetterQueue.cs`), so they are
+  there on a fresh start. Step 4 fills it.
 
 ### State store: RedisInsight
 
@@ -129,5 +155,5 @@ Every browser call goes Gateway → its Dapr sidecar → the target app's sideca
    ```
    The RabbitMQ volume holds no
    Trips or Catches, but deleting it also clears queues left behind by old branches, so the RabbitMQ UI shows only
-   today's. Redis has no volume.
+   today's, and empties `conditions-dead-letter` (the AppHost declares it again on start). Redis has no volume.
 3. Start the AppHost (the databases are migrated on startup) and seed again: `dotnet run tools/seed.cs`.

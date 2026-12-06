@@ -1,4 +1,5 @@
 using CommunityToolkit.Aspire.Hosting.Dapr;
+using Kelp.AppHost;
 using Microsoft.Extensions.DependencyInjection;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -39,8 +40,11 @@ var feedDb = builder.AddPostgres("feed-db")
 builder.AddDapr();
 
 // The Toolkit starts each sidecar (its `<sidecar>-cli` executable) without waiting for the containers, and daprd exits
-// when a component can't connect. Hold every sidecar back until RabbitMQ and Redis are healthy.
+// when a component can't connect. Hold every sidecar back until RabbitMQ and Redis are healthy, and until the
+// dead-letter queue exists, so nothing can be dead-lettered before there is a queue to keep it.
 var sidecarCliNames = new HashSet<string>();
+Task? deadLetterQueueDeclared = null;
+var deadLetterQueueLock = new Lock();
 builder.Eventing.Subscribe<BeforeResourceStartedEvent>(async (@event, ct) =>
 {
     if (!sidecarCliNames.Contains(@event.Resource.Name)) return;
@@ -48,6 +52,15 @@ builder.Eventing.Subscribe<BeforeResourceStartedEvent>(async (@event, ct) =>
     var notifications = @event.Services.GetRequiredService<ResourceNotificationService>();
     await notifications.WaitForResourceHealthyAsync(rabbitmq.Resource.Name, ct);
     await notifications.WaitForResourceHealthyAsync(redis.Resource.Name, ct);
+
+    // Declared once and shared by every sidecar. A failed or cancelled attempt is retried by the next sidecar start,
+    // so one sidecar's cancelled start doesn't block the others for the rest of the run.
+    lock (deadLetterQueueLock)
+    {
+        if (deadLetterQueueDeclared is null or { IsFaulted: true } or { IsCanceled: true })
+            deadLetterQueueDeclared = DeclareDeadLetterQueueAsync(ct);
+    }
+    await deadLetterQueueDeclared;
 });
 
 builder.AddProject<Projects.Kelp_Conditions>("conditions")
@@ -85,6 +98,17 @@ builder.AddProject<Projects.Kelp_Gateway>("gateway")
     .WaitFor(bff);
 
 builder.Build().Run();
+
+async Task DeclareDeadLetterQueueAsync(CancellationToken ct)
+{
+    var managementUrl = new Uri(rabbitmq.Resource.ManagementEndpoint.Url);
+    var username = await rabbitmq.Resource.UserNameReference.GetValueAsync(ct)
+        ?? throw new InvalidOperationException("RabbitMQ has no user name.");
+    var password = await rabbitmq.Resource.PasswordParameter.GetValueAsync(ct)
+        ?? throw new InvalidOperationException("RabbitMQ has no password.");
+
+    await DeadLetterQueue.DeclareAsync(managementUrl, username, password, ct);
+}
 
 void ConfigureSidecar(IResourceBuilder<IDaprSidecarResource> sidecar, string appId)
 {
