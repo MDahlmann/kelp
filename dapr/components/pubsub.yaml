@@ -20,6 +20,9 @@ spec:
       value: "true"
     - name: deletedWhenUnused
       value: "false"
+    # Persistent messages, so queued and dead-lettered messages survive a RabbitMQ restart.
+    - name: deliveryMode
+      value: "2"
 auth:
   secretStore: envsecrets
 # Conditions and the Bff neither publish nor subscribe.
