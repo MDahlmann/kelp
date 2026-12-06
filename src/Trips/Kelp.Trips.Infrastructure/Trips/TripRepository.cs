@@ -10,6 +10,7 @@ namespace Kelp.Trips.Infrastructure.Trips;
 public class TripRepository : ITripRepository
 {
     private const string TripStartedTopic = "trip-started";
+    private const string TripFinishedTopic = "trip-finished";
 
     private readonly TripsDbContext _db;
 
@@ -30,6 +31,9 @@ public class TripRepository : ITripRepository
     public void AddToOutbox(TripStartedEvent tripStarted)
         => _db.AddToOutbox(TripStartedTopic, tripStarted);
 
+    public void AddToOutbox(TripFinishedEvent tripFinished)
+        => _db.AddToOutbox(TripFinishedTopic, tripFinished);
+
     public async Task SaveChangesAsync()
     {
         try
@@ -43,6 +47,11 @@ public class TripRepository : ITripRepository
         })
         {
             throw new ConflictException(StartTripMessages.AlreadyActive);
+        }
+        // FinishedAt is the only concurrency token, so this is always a second finish of the same Trip.
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(FinishTripMessages.AlreadyFinished);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
         {

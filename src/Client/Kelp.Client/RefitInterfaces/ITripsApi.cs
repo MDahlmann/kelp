@@ -10,6 +10,12 @@ public interface ITripsApi
     [Post("/api/trips")]
     Task<Guid> StartTripAsync([Body] StartTripRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Finishes the selected Angler's own Trip. <c>403</c> if it is another Angler's, <c>409</c> if it is already finished.
+    /// </summary>
+    [Post("/api/trips/{tripId}/finish")]
+    Task FinishTripAsync(Guid tripId, CancellationToken cancellationToken = default);
+
     /// <summary>Every Angler's active Trip.</summary>
     [Get("/api/trips/active")]
     Task<List<ActiveTripResponse>> GetActiveTripsAsync(CancellationToken cancellationToken = default);

@@ -27,12 +27,29 @@ public static class CloudEvents
     public static StringContent TripStarted(Guid tripId, Guid anglerId)
         => Wrap("trip-started", new { tripId, anglerId, spotName = "Old mill weir", startedAt = new DateTimeOffset(2026, 6, 14, 5, 12, 33, TimeSpan.Zero) });
 
+    public static StringContent TripFinished(Guid tripId, Guid anglerId)
+        => Wrap("trip-finished", new
+        {
+            tripId,
+            anglerId,
+            startedAt = new DateTimeOffset(2026, 6, 14, 5, 12, 33, TimeSpan.Zero),
+            finishedAt = new DateTimeOffset(2026, 6, 14, 9, 47, 5, TimeSpan.Zero),
+            catchCount = 3
+        });
+
     extension(HttpClient client)
     {
         /// <summary>Delivers a <c>trip-started</c> event to Catches' subscription and checks it was accepted.</summary>
         public async Task DeliverTripStartedAsync(Guid tripId, Guid anglerId)
         {
             var response = await client.PostAsync("/subscriptions/trip-started", TripStarted(tripId, anglerId), TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+        }
+
+        /// <summary>Delivers a <c>trip-finished</c> event to Catches' subscription and checks it was accepted.</summary>
+        public async Task DeliverTripFinishedAsync(Guid tripId, Guid anglerId)
+        {
+            var response = await client.PostAsync("/subscriptions/trip-finished", TripFinished(tripId, anglerId), TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
         }
     }

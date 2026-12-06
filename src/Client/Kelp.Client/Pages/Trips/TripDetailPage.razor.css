@@ -13,6 +13,10 @@
     margin: 0;
 }
 
+.finish {
+    background: #b5462f;
+}
+
 .catches {
     margin: 0;
     padding: 0;

@@ -26,6 +26,15 @@ public class FeedEntry
     public decimal? LengthCm { get; private set; }
     public decimal? WeightKg { get; private set; }
 
+    /// <summary>When a TripFinished entry's Trip started. Every other Kind has none.</summary>
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    /// <summary>When a TripFinished entry's Trip finished, which is also its <see cref="OccurredAt"/>. Every other Kind has none.</summary>
+    public DateTimeOffset? FinishedAt { get; private set; }
+
+    /// <summary>How many Catches a TripFinished entry's Trip had when it finished. Every other Kind has none.</summary>
+    public int? CatchCount { get; private set; }
+
     // Parameterless constructor for EF purposes
     private FeedEntry() { }
 
@@ -69,6 +78,23 @@ public class FeedEntry
             Species = species,
             LengthCm = lengthCm,
             WeightKg = weightKg
+        };
+    }
+
+    /// <summary>
+    /// The entry for a finished Trip. It occurred at <paramref name="finishedAt"/>, and keeps the Trip's duration and
+    /// <paramref name="catchCount"/>. <c>trip-finished</c> carries no Spot name, so it has none.
+    /// </summary>
+    public static FeedEntry TripFinished(Guid tripId, Guid anglerId, DateTimeOffset startedAt, DateTimeOffset finishedAt, int catchCount)
+    {
+        if (finishedAt < startedAt) throw new DomainException("A Trip can't finish before it started.", nameof(finishedAt));
+        if (catchCount < 0) throw new DomainException("A Catch count can't be negative.", nameof(catchCount));
+
+        return new FeedEntry(FeedEntryKind.TripFinished, anglerId, finishedAt, tripId, null)
+        {
+            StartedAt = startedAt,
+            FinishedAt = finishedAt,
+            CatchCount = catchCount
         };
     }
 }
