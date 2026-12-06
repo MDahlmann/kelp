@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\AppHost\Kelp.AppHost\Kelp.AppHost.csproj" />
+    <!-- The smoke test calls the gateway through the client's own Refit interfaces (§11). -->
+    <ProjectReference Include="..\..\..\src\Client\Kelp.Client\Kelp.Client.csproj" />
   </ItemGroup>
 
 </Project>
