@@ -25,7 +25,7 @@ else
             <li @key="trip.TripId">
                 <a class="trip" href="@trip.Href">
                     <p class="spot">@trip.SpotName</p>
-                    <p>@trip.Status · @trip.CatchCount</p>
+                    <p>@trip.Status · @trip.CatchCountText</p>
                     <time class="muted" datetime="@trip.StartedAt.ToString("O")">@FormatTime(trip.StartedAt)</time>
                 </a>
             </li>

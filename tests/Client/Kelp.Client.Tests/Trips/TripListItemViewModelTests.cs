@@ -52,7 +52,7 @@ public class TripListItemViewModelTests
         Assert.Multiple(() =>
         {
             Assert.Equal("4h 34m", item.Status);
-            Assert.Equal("0 Catches", item.CatchCount);
+            Assert.Equal("0 Catches", item.CatchCountText);
         });
     }
 

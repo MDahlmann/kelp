@@ -23,6 +23,7 @@ public partial class TripList : IDisposable
     [Parameter, EditorRequired] public string EmptyText { get; set; } = "";
 
     private List<TripResponse>? _trips;
+    private ActiveTripResponse? _seenActiveTrip;
     private bool _isLoading;
     private string? _errorMessage;
 
@@ -31,6 +32,7 @@ public partial class TripList : IDisposable
 
     protected override void OnInitialized()
     {
+        _seenActiveTrip = ActiveTrip.Trip;
         ActiveTrip.Changed += HandleActiveTripChanged;
     }
 
@@ -62,9 +64,15 @@ public partial class TripList : IDisposable
 
     private async Task HandleRetryAsync() => await LoadAsync();
 
-    // Only the selected Angler's own actions change ActiveTripState, so only their own list reloads with it.
+    // ActiveTripState raises Changed on every reload, several times while a logged Catch is being counted, so the list
+    // reloads only when the active Trip itself moved: started, finished or counted a Catch. Only the selected Angler's
+    // own list can change with it.
     private void HandleActiveTripChanged()
     {
+        var activeTrip = ActiveTrip.Trip;
+        if (activeTrip == _seenActiveTrip) return;
+
+        _seenActiveTrip = activeTrip;
         if (AnglerId != SelectedAngler.Angler?.Id) return;
 
         _ = InvokeAsync(async () =>

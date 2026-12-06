@@ -7,7 +7,7 @@ namespace Kelp.Client.Trips;
 /// the selected Angler's own active Trip as the Active Trip screen. <see cref="Status"/> says whether it is still going
 /// or how long it lasted.
 /// </summary>
-public record TripListItemViewModel(Guid TripId, string Href, string SpotName, DateTimeOffset StartedAt, string Status, string CatchCount)
+public record TripListItemViewModel(Guid TripId, string Href, string SpotName, DateTimeOffset StartedAt, string Status, string CatchCountText)
 {
     public static TripListItemViewModel From(TripResponse trip, Guid? selectedAnglerId)
     {
@@ -15,7 +15,7 @@ public record TripListItemViewModel(Guid TripId, string Href, string SpotName, D
             : trip.AnglerId == selectedAnglerId ? "Active Trip"
             : "Still fishing";
 
-        return new TripListItemViewModel(trip.Id, $"trips/{trip.Id}", trip.SpotName ?? TripDetailViewModel.NoSpotName,
+        return new TripListItemViewModel(trip.Id, $"trips/{trip.Id}", trip.SpotName ?? TripText.NoSpotName,
             trip.StartedAt, status, TripText.CatchCount(trip.CatchCount));
     }
 }
