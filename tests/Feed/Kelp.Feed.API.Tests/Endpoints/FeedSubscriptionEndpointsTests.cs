@@ -313,6 +313,84 @@ public class FeedSubscriptionEndpointsTests : IAsyncLifetime
         Assert.Equal("RETRY", await ReadStatusAsync(response));
     }
 
+    [Fact]
+    public async Task CatchConditionsCaptured_Given_TheCatchLoggedEntryExists_Then_AnswersSuccessAndTheFeedListsItsConditions()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/catch-conditions-captured", CloudEvents.CatchConditionsCaptured(CatchId), Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(new ConditionsResponse(12.8, 3.6, 240, 61, new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero)), entry.Conditions);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task CatchConditionsCaptured_Given_OtherEntriesOnTheTrip_Then_OnlyThatCatchsEntryGetsThem()
+    {
+        // Arrange
+        var otherCatchId = Guid.NewGuid();
+        var client = _fixture.CreateClient(null);
+        await client.DeliverTripStartedAsync(TripId, AnglerId, "Old mill weir", StartedAt);
+        await client.DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+        await client.DeliverCatchLoggedAsync(otherCatchId, TripId, AnglerId, "Perch", LoggedAt.AddMinutes(5));
+
+        // Act
+        await client.PostAsync("/subscriptions/catch-conditions-captured", CloudEvents.CatchConditionsCaptured(CatchId), Ct);
+
+        // Assert
+        var feed = await _fixture.CreateClient(AnglerId).GetFeedAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.NotNull(Assert.Single(feed, e => e.CatchId == CatchId).Conditions);
+            Assert.Null(Assert.Single(feed, e => e.CatchId == otherCatchId).Conditions);
+            Assert.Null(Assert.Single(feed, e => e.Kind == FeedEntryKind.TripStarted).Conditions);
+        });
+    }
+
+    [Fact]
+    public async Task CatchConditionsCaptured_Given_TheSameEventDeliveredTwice_Then_AnswersSuccessAndKeepsTheConditions()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+        await client.DeliverCatchLoggedAsync(CatchId, TripId, AnglerId, "Pike", LoggedAt);
+        (await client.PostAsync("/subscriptions/catch-conditions-captured", CloudEvents.CatchConditionsCaptured(CatchId), Ct)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/catch-conditions-captured", CloudEvents.CatchConditionsCaptured(CatchId), Ct);
+
+        // Assert
+        var entry = Assert.Single(await _fixture.CreateClient(AnglerId).GetFeedAsync());
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(new ConditionsResponse(12.8, 3.6, 240, 61, new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero)), entry.Conditions);
+        });
+        Assert.Equal("SUCCESS", await ReadStatusAsync(response));
+    }
+
+    [Fact]
+    public async Task CatchConditionsCaptured_Given_TheCatchLoggedEntryDoesNotExistYet_Then_AnswersRetry()
+    {
+        // Arrange
+        var client = _fixture.CreateClient(null);
+
+        // Act
+        var response = await client.PostAsync("/subscriptions/catch-conditions-captured", CloudEvents.CatchConditionsCaptured(CatchId), Ct);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("RETRY", await ReadStatusAsync(response));
+    }
+
     private static async Task<string?> ReadStatusAsync(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("status").GetString();
 }

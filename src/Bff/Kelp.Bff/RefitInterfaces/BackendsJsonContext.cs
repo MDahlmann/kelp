@@ -12,4 +12,8 @@ namespace Kelp.Bff.RefitInterfaces;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(TripResponse))]
 [JsonSerializable(typeof(List<CatchResponse>))]
+// Trips and Catches each have their own ConditionsResponse, nested in TripResponse and CatchResponse, so the generator
+// needs a distinct name for each.
+[JsonSerializable(typeof(Kelp.Trips.Contracts.Models.TripModels.ConditionsResponse), TypeInfoPropertyName = "TripConditionsResponse")]
+[JsonSerializable(typeof(Kelp.Catches.Contracts.Models.CatchModels.ConditionsResponse), TypeInfoPropertyName = "CatchConditionsResponse")]
 public partial class BackendsJsonContext : JsonSerializerContext;

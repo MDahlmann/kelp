@@ -23,6 +23,10 @@ public static class DependencyInjection
     // a WithReference(trips) on catches would make it rewrite the host before Dapr sees it, and break the call.
     private const string TripsAppId = "trips";
 
+    // The same for Conditions, where the Conditions invocation resiliency policy applies. The AppHost gives Catches no
+    // reference to Conditions either.
+    private const string ConditionsAppId = "conditions";
+
     extension(IServiceCollection collection)
     {
         public IServiceCollection AddInfrastructureServices(IConfiguration configuration)
@@ -39,6 +43,11 @@ public static class DependencyInjection
                 .ConfigureHttpClient(client => client.BaseAddress = new Uri($"http://{TripsAppId}"))
                 .AddHttpMessageHandler(() => new InvocationHandler())
                 .AddAnglerForwarding();
+            collection.AddScoped<IConditionsLookup, ConditionsLookup>();
+            // Conditions is a system endpoint, called from a subscription that has no Angler, so no header is forwarded.
+            collection.AddRefitGeneratedClient<IConditionsApi>(ConditionsJsonContext.Default)
+                .ConfigureHttpClient(client => client.BaseAddress = new Uri($"http://{ConditionsAppId}"))
+                .AddHttpMessageHandler(() => new InvocationHandler());
             collection.AddScoped<IQueryHandler<GetCatchesQuery, List<CatchResponse>>, GetCatchesQueryHandler>();
             collection.AddScoped<IQueryHandler<GetSpeciesQuery, List<SpeciesResponse>>, GetSpeciesQueryHandler>();
             return collection;

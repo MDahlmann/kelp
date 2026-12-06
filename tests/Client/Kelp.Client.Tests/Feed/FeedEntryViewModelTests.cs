@@ -3,6 +3,7 @@ using Kelp.Client.Anglers;
 using Kelp.Client.Catches;
 using Kelp.Client.Feed;
 using Kelp.Feed.Contracts.Models.FeedModels;
+using ConditionsResponse = Kelp.Feed.Contracts.Models.FeedModels.ConditionsResponse;
 
 namespace Kelp.Client.Tests.Feed;
 
@@ -36,6 +37,33 @@ public class FeedEntryViewModelTests
     {
         // Arrange
         var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.TripStarted, Jonas, StartedAt, TripId, null, "The old pier", null, null, null, null, null, null);
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("—", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_CatchLoggedWithConditions_Then_ShowsThemAsText()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.CatchLogged, Jonas, LoggedAt, TripId, Guid.NewGuid(), null, "Pike", null, null, null, null, null,
+            new ConditionsResponse(12.8, 3.6, 240, 61, new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        var viewModel = FeedEntryViewModel.From(entry, Directory, Species);
+
+        // Assert
+        Assert.Equal("Slight rain · 12.8 °C · wind 3.6 m/s SW", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_CatchLoggedWithoutConditionsYet_Then_ShowsADash()
+    {
+        // Arrange
+        var entry = new FeedEntryResponse(Guid.NewGuid(), FeedEntryKind.CatchLogged, Jonas, LoggedAt, TripId, Guid.NewGuid(), null, "Pike", null, null, null, null, null);
 
         // Act
         var viewModel = FeedEntryViewModel.From(entry, Directory, Species);

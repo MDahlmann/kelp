@@ -55,6 +55,20 @@ public static class CloudEvents
             }
         });
 
+    public static StringContent CatchConditionsCaptured(Guid catchId)
+        => Wrap("catch-conditions-captured", new
+        {
+            catchId,
+            conditions = new
+            {
+                temperatureC = 12.8,
+                windSpeedMs = 3.6,
+                windDirectionDeg = 240,
+                weatherCode = 61,
+                observedAt = new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero)
+            }
+        });
+
     extension(HttpClient client)
     {
         /// <summary>Delivers a <c>trip-started</c> event to Feed's subscription and checks it was accepted.</summary>

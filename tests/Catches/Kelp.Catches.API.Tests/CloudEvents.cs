@@ -7,13 +7,13 @@ namespace Kelp.Catches.API.Tests;
 public static class CloudEvents
 {
     // Dapr delivers the event wrapped in a CloudEvent envelope; UseCloudEvents unwraps its data for the endpoint.
-    public static StringContent Wrap(string topic, object data)
+    public static StringContent Wrap(string topic, object data, string source = "trips")
     {
         var cloudEvent = new
         {
             specversion = "1.0",
             id = Guid.NewGuid().ToString(),
-            source = "trips",
+            source,
             type = "com.dapr.event.sent",
             topic,
             pubsubname = "pubsub",
@@ -36,6 +36,20 @@ public static class CloudEvents
             finishedAt = new DateTimeOffset(2026, 6, 14, 9, 47, 5, TimeSpan.Zero),
             catchCount = 3
         });
+
+    /// <summary>Catches' own <c>catch-logged</c>, as it comes back to its capture subscription.</summary>
+    public static StringContent CatchLogged(Guid catchId, Guid tripId, Guid anglerId, DateTimeOffset loggedAt)
+        => Wrap("catch-logged", new
+        {
+            catchId,
+            tripId,
+            anglerId,
+            species = "Pike",
+            lengthCm = (decimal?)null,
+            weightKg = (decimal?)null,
+            spotName = (string?)null,
+            loggedAt
+        }, source: "catches");
 
     extension(HttpClient client)
     {

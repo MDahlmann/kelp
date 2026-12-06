@@ -18,6 +18,8 @@
     <None Include="..\..\..\contracts\events\catch-logged.json" Link="GoldenSamples\catch-logged.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The golden sample Catches' copy of trip-finished must read with no missing fields. -->
     <None Include="..\..\..\contracts\events\trip-finished.json" Link="GoldenSamples\trip-finished.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The golden sample the catch-conditions-captured record must serialise to exactly. -->
+    <None Include="..\..\..\contracts\events\catch-conditions-captured.json" Link="GoldenSamples\catch-conditions-captured.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

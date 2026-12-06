@@ -7,6 +7,7 @@ public class CatchTests
     private static readonly Guid TripId = Guid.Parse("3f2a9c1e-7b4d-4e8a-9c21-5d6e7f8a9b01");
     private static readonly Guid AnglerId = Guid.Parse("b7e5d3c1-9a2f-4b6e-8d1c-3e5f7a9b1c2d");
     private static readonly DateTimeOffset LoggedAt = new(2026, 6, 14, 6, 41, 18, TimeSpan.Zero);
+    private static readonly Conditions Captured = new(12.8, 3.6, 240, 61, new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void Log_Given_EveryField_Then_KeepsThemAll()
@@ -154,5 +155,54 @@ public class CatchTests
         var exception = Assert.Throws<DomainException>(() =>
             Catch.Log(TripId, Guid.Empty, Species.Pike, null, null, null, null, null, LoggedAt));
         Assert.Equal("anglerId", exception.ParamName);
+    }
+
+    [Fact]
+    public void RecordConditions_Given_ACatchWithALocation_Then_HasThemAndNeedsNoMore()
+    {
+        // Arrange
+        var loggedCatch = Catch.Log(TripId, AnglerId, Species.Pike, null, null, null, null, new Location(55.6761, 12.5683), LoggedAt);
+
+        // Act
+        loggedCatch.RecordConditions(Captured);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.Equal(Captured, loggedCatch.Conditions);
+            Assert.False(loggedCatch.NeedsConditions);
+        });
+    }
+
+    [Fact]
+    public void RecordConditions_Given_ConditionsAlready_Then_ThrowDomainExceptionAndKeepsTheFirst()
+    {
+        // Arrange
+        var loggedCatch = Catch.Log(TripId, AnglerId, Species.Pike, null, null, null, null, new Location(55.6761, 12.5683), LoggedAt);
+        loggedCatch.RecordConditions(Captured);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => loggedCatch.RecordConditions(Captured with { TemperatureC = 20 }));
+        Assert.Equal(Captured, loggedCatch.Conditions);
+    }
+
+    [Fact]
+    public void RecordConditions_Given_NoLocation_Then_ThrowDomainException()
+    {
+        // Arrange
+        var loggedCatch = Catch.Log(TripId, AnglerId, Species.Pike, null, null, null, null, null, LoggedAt);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => loggedCatch.RecordConditions(Captured));
+    }
+
+    [Fact]
+    public void NeedsConditions_Given_ANewCatchWithALocation_Then_IsTrue()
+    {
+        // Act
+        var loggedCatch = Catch.Log(TripId, AnglerId, Species.Pike, null, null, null, null, new Location(55.6761, 12.5683), LoggedAt);
+
+        // Assert
+        Assert.True(loggedCatch.NeedsConditions);
     }
 }

@@ -30,6 +30,14 @@ public class GetCatchesQueryHandler : IQueryHandler<GetCatchesQuery, List<CatchR
                 c.WeightKg,
                 c.SpotName,
                 c.Note,
-                c.LoggedAt))
+                c.LoggedAt,
+                c.Conditions == null
+                    ? null
+                    : new ConditionsResponse(
+                        c.Conditions.TemperatureC,
+                        c.Conditions.WindSpeedMs,
+                        c.Conditions.WindDirectionDeg,
+                        c.Conditions.WeatherCode,
+                        c.Conditions.ObservedAt)))
             .ToListAsync();
 }

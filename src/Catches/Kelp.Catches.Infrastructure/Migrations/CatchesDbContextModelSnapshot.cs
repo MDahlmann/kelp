@@ -108,6 +108,39 @@ namespace Kelp.Catches.Infrastructure.Migrations
 
             modelBuilder.Entity("Kelp.Catches.Domain.Catches.Catch", b =>
                 {
+                    b.OwnsOne("Kelp.Catches.Domain.Catches.Conditions", "Conditions", b1 =>
+                        {
+                            b1.Property<Guid>("CatchId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("ObservedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("ConditionsObservedAt");
+
+                            b1.Property<double>("TemperatureC")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsTemperatureC");
+
+                            b1.Property<int>("WeatherCode")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWeatherCode");
+
+                            b1.Property<int>("WindDirectionDeg")
+                                .HasColumnType("integer")
+                                .HasColumnName("ConditionsWindDirectionDeg");
+
+                            b1.Property<double>("WindSpeedMs")
+                                .HasColumnType("double precision")
+                                .HasColumnName("ConditionsWindSpeedMs");
+
+                            b1.HasKey("CatchId");
+
+                            b1.ToTable("Catches");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CatchId");
+                        });
+
                     b.OwnsOne("Kelp.Catches.Domain.Catches.Location", "Location", b1 =>
                         {
                             b1.Property<Guid>("CatchId")
@@ -128,6 +161,8 @@ namespace Kelp.Catches.Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("CatchId");
                         });
+
+                    b.Navigation("Conditions");
 
                     b.Navigation("Location");
                 });

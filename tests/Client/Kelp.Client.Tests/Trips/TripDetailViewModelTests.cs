@@ -4,6 +4,8 @@ using Kelp.Client.Catches;
 using Kelp.Client.RefitInterfaces;
 using Kelp.Client.Trips;
 using Kelp.Trips.Contracts.Models.TripModels;
+using CatchConditionsResponse = Kelp.Catches.Contracts.Models.CatchModels.ConditionsResponse;
+using ConditionsResponse = Kelp.Trips.Contracts.Models.TripModels.ConditionsResponse;
 
 namespace Kelp.Client.Tests.Trips;
 
@@ -169,6 +171,24 @@ public class TripDetailViewModelTests
 
         // Assert
         Assert.Equal("—", viewModel.Conditions);
+    }
+
+    [Fact]
+    public void From_Given_CatchesWithAndWithoutConditions_Then_ShowsEachCatchsOwnAsTextOrADash()
+    {
+        // Arrange
+        var withConditions = Catch("Pike", null, null, null, null) with
+        {
+            Conditions = new CatchConditionsResponse(12.8, 3.6, 240, 61, new DateTimeOffset(2026, 6, 14, 6, 0, 0, TimeSpan.Zero))
+        };
+        var withoutConditions = Catch("RainbowTrout", null, null, null, null);
+        var detail = Detail(Jonas, finishedAt: null, catches: [withConditions, withoutConditions]);
+
+        // Act
+        var viewModel = TripDetailViewModel.From(detail, Mikkel, Anglers, Species);
+
+        // Assert
+        Assert.Equal(["Slight rain · 12.8 °C · wind 3.6 m/s SW", "—"], viewModel.Catches.Select(c => c.Conditions));
     }
 
     [Fact]
